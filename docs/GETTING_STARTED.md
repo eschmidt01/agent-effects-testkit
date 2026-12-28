@@ -1,5 +1,8 @@
 # Getting started
 
+Using LangGraph? [Reproduce a failed-node resume](LANGGRAPH.md) with one
+command and test your own graph using the SQLite example.
+
 ## Five-minute concept
 
 Agent Effects tests whether an agent leaves the world correct after an ambiguous
@@ -39,9 +42,7 @@ model service.
 
 ## Exercise your own code
 
-For the new domain command, install the checkout containing it with
-`python -m pip install -e . pytest` from the repository root. In the same
-environment, run these commands from your application root.
+With the same environment active, run these commands from your application root.
 
 ```bash
 agent-effects init-domain invoice_effects --output tests

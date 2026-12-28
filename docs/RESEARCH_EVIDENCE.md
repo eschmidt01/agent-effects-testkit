@@ -1,6 +1,6 @@
 # Public engineering evidence
 
-**Collected:** 2026-08-19
+Initial review on 2026-08-19. LangGraph follow-up on 2026-12-28.
 
 **Purpose:** Validate the first product wedge using public reports before coding
 agents expand the implementation.
@@ -10,6 +10,17 @@ The machine-readable source log is in
 reports, official guidance, and practitioner discussions. It is not a claim
 that every report is independently reproduced or that issue frequency equals
 market size.
+
+## LangGraph follow-up
+
+[Issue #9185](https://github.com/langchain-ai/langgraph/issues/9185) includes a
+script on 1.2.12 where a fake provider records two payments for one request.
+It isolates a failed node that resumes after its first call committed.
+The [local refund reproduction](LANGGRAPH.md) substitutes a deterministic
+lost acknowledgement for the delayed network response. It checks the provider
+ledger and uses a fresh real graph on every trial. This case is distinct from
+the overlapping executions in [#7417](https://github.com/langchain-ai/langgraph/issues/7417). Neither report establishes how
+often these failures occur in production.
 
 ## Strongest recurring failure pattern
 

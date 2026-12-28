@@ -1,4 +1,5 @@
 id,source_type,project,date,url,theme,evidence_strength,summary
+GH-LANGGRAPH-9185,issue,LangGraph,2026-10-04,https://github.com/langchain-ai/langgraph/issues/9185,checkpoint-replay,high,"Runnable example on 1.2.12. A fake provider commits a payment before timing out. Resuming the failed node issues a second payment for the same request."
 GH-LANGGRAPH-7417,issue,LangGraph,2026-04-05,https://github.com/langchain-ai/langgraph/issues/7417,checkpoint-replay,medium-high,"Detailed report that long-running tool calls were silently re-dispatched while originals continued, producing duplicated work and cost."
 GH-MAF-3938,issue,Microsoft Agent Framework,2026-02-14,https://github.com/microsoft/agent-framework/issues/3938,checkpoint-replay,medium-high,"Resume from a prior checkpoint can replay tool calls that already completed and produced external effects."
 GH-LIVEKIT-3702,issue,LiveKit Agents,2025-10-22,https://github.com/livekit/agents/issues/3702,interruption-lost-ack,high,"Production logs and reproduction show completed reservation creation omitted from history after interruption, causing a duplicate order."

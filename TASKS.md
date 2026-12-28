@@ -128,11 +128,13 @@ agent against an instrumented world without importing LangGraph from core.
 
 **Acceptance criteria**
 
-- [ ] Example reproduces a checkpoint/retry side-effect replay.
-- [ ] Stable-idempotency and reconciliation implementations both pass.
-- [ ] Cancellation and long-running tool behavior are covered.
-- [ ] Dependency is isolated behind an extra and separate module.
-- [ ] Upstream version matrix is documented.
+- [x] Example reproduces a checkpoint/retry side-effect replay.
+- [x] Stable-idempotency and reconciliation implementations both pass.
+- [x] Cancellation and long-running tool behavior are covered.
+- [x] Dependency is isolated behind an extra and separate module.
+- [x] Upstream version matrix is documented.
+
+[Replay guide and compatibility matrix](docs/LANGGRAPH.md) · [SQLite example](examples/langgraph/test_outbox.py)
 
 ### AE-102: OpenAI Agents SDK integration example
 
