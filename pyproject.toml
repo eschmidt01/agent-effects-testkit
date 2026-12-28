@@ -39,7 +39,7 @@ Homepage = "https://github.com/eschmidt01/agent-effects-testkit"
 Repository = "https://github.com/eschmidt01/agent-effects-testkit"
 Issues = "https://github.com/eschmidt01/agent-effects-testkit/issues"
 Changelog = "https://github.com/eschmidt01/agent-effects-testkit/blob/main/CHANGELOG.md"
-Documentation = "https://github.com/eschmidt01/agent-effects-testkit/tree/main/docs"
+Documentation = "https://eschmidt01.github.io/agent-effects-testkit/"
 
 [project.optional-dependencies]
 http = ["httpx>=0.27,<1"]
@@ -79,7 +79,7 @@ agent_effects = ["py.typed"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
-testpaths = ["tests"]
+testpaths = ["tests", "examples/langgraph"]
 pythonpath = ["src"]
 markers = [
   "agent_effects: contract tests for side-effecting agents",

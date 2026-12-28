@@ -40,6 +40,11 @@ class _State(TypedDict):
     receipt: str
 
 
+class _Context(TypedDict):
+    client: object
+    private: str
+
+
 class _Node(Protocol):
     async def __call__(self, state: _State) -> _State: ...
 
@@ -291,17 +296,17 @@ def test_runtime_context_survives_resume_without_tracing_or_serialization() -> N
     recorder = EventRecorder()
     rule = FaultRule(operation="email", mode=FaultMode.TIMEOUT_BEFORE)
     faults = FaultInjector((rule,), recorder)
-    context = {"client": object(), "private": "do-not-export"}
+    context: _Context = {"client": object(), "private": "do-not-export"}
     observed: list[object] = []
 
-    async def notify(state: _State, runtime: Runtime[dict[str, object]]) -> _State:
+    async def notify(state: _State, runtime: Runtime[_Context]) -> _State:
         assert not tracing_is_enabled()
         observed.append(runtime.context["client"])
         async with faults.operation("email") as effect:
             effect.mark_committed()
         return state
 
-    builder = StateGraph(_State, context_schema=dict[str, object])
+    builder = StateGraph(_State, context_schema=_Context)
     builder.add_node("notify", notify)
     builder.add_edge(START, "notify")
     builder.add_edge("notify", END)
