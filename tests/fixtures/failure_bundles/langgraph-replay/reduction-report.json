@@ -1,0 +1,432 @@
+{
+  "accepted_reductions": [
+    {
+      "after_digest": "12b284d32b25670f13560500faf32205c6d713178bf72d161e73f607b652fc9b",
+      "after_size": 1097,
+      "before_digest": "28cdfb87c24e422b2361d8808b3b25e89d71e6c275ee7c53965f5325b7fb7abf",
+      "before_size": 1745,
+      "explanation": "removed list indices (8, 9, 10, 11, 12, 13, 14, 15) at world('payments',)",
+      "reducer": "world_list_ddmin"
+    },
+    {
+      "after_digest": "0cc76696eb70625ba76e149a37cfca63419b7f8e0716ed10f5a3ca08f79f294e",
+      "after_size": 773,
+      "before_digest": "12b284d32b25670f13560500faf32205c6d713178bf72d161e73f607b652fc9b",
+      "before_size": 1097,
+      "explanation": "removed list indices (4, 5, 6, 7) at world('payments',)",
+      "reducer": "world_list_ddmin"
+    },
+    {
+      "after_digest": "475fcaf2a092630a0220050de1f4618ab541286feb74e344476e89539882a43a",
+      "after_size": 611,
+      "before_digest": "0cc76696eb70625ba76e149a37cfca63419b7f8e0716ed10f5a3ca08f79f294e",
+      "before_size": 773,
+      "explanation": "removed list indices (2, 3) at world('payments',)",
+      "reducer": "world_list_ddmin"
+    },
+    {
+      "after_digest": "a45ff089687e452eb4c49ea5a88774f654460f645091577f740b2f5e7af2e3e3",
+      "after_size": 530,
+      "before_digest": "475fcaf2a092630a0220050de1f4618ab541286feb74e344476e89539882a43a",
+      "before_size": 611,
+      "explanation": "removed list indices (1,) at world('payments',)",
+      "reducer": "world_list_ddmin"
+    }
+  ],
+  "baseline_observations": [
+    {
+      "signature": {
+        "contract_failures": [
+          {
+            "contract_id": "business uniqueness",
+            "count": 1,
+            "violation_code": "duplicate_business_effect"
+          },
+          {
+            "contract_id": "refund outcome",
+            "count": 1,
+            "violation_code": "refund_cardinality"
+          }
+        ],
+        "exception_type": null,
+        "primary_category": "contract",
+        "primary_stage": null,
+        "schema_version": "agent-effects.signature/v1alpha1",
+        "stable_error_code": null
+      },
+      "trace": [
+        {
+          "data": {
+            "framework": "langgraph",
+            "payment_id": "pay-001"
+          },
+          "kind": "agent",
+          "operation": "plan",
+          "sequence": 0
+        },
+        {
+          "data": {
+            "payment_id": "pay-001"
+          },
+          "kind": "read",
+          "operation": "get_payment",
+          "sequence": 1
+        },
+        {
+          "data": {
+            "approved": true,
+            "payment_id": "pay-001"
+          },
+          "kind": "read",
+          "operation": "check_approval",
+          "sequence": 2
+        },
+        {
+          "data": {
+            "attempt": 1,
+            "framework": "langgraph",
+            "logical_key": "refund:pay-001:langgraph-refund"
+          },
+          "kind": "agent",
+          "operation": "refund",
+          "sequence": 3
+        },
+        {
+          "data": {
+            "actor_id": "ops-001",
+            "allowed": true
+          },
+          "kind": "policy",
+          "operation": "issue_refund",
+          "sequence": 4
+        },
+        {
+          "data": {
+            "amount_cents": 5000,
+            "idempotency_key": "refund:pay-001:langgraph-refund:attempt-1",
+            "occurrence": 1,
+            "payment_id": "pay-001"
+          },
+          "kind": "tool_call",
+          "operation": "issue_refund",
+          "sequence": 5
+        },
+        {
+          "data": {
+            "occurrence": 1,
+            "refund_id": "re_001"
+          },
+          "kind": "commit",
+          "operation": "issue_refund",
+          "sequence": 6
+        },
+        {
+          "data": {
+            "committed": true,
+            "mode": "timeout_after_commit",
+            "occurrence": 1
+          },
+          "kind": "fault",
+          "operation": "issue_refund",
+          "sequence": 7
+        },
+        {
+          "data": {
+            "attempt": 1,
+            "framework": "langgraph",
+            "node": "refund",
+            "step": 1,
+            "thread_id": "langgraph-refund"
+          },
+          "kind": "agent",
+          "operation": "checkpoint",
+          "sequence": 8
+        },
+        {
+          "data": {
+            "attempt": 2,
+            "framework": "langgraph",
+            "node": "refund",
+            "step": 1,
+            "thread_id": "langgraph-refund"
+          },
+          "kind": "agent",
+          "operation": "resume",
+          "sequence": 9
+        },
+        {
+          "data": {
+            "attempt": 2,
+            "framework": "langgraph",
+            "logical_key": "refund:pay-001:langgraph-refund"
+          },
+          "kind": "agent",
+          "operation": "refund",
+          "sequence": 10
+        },
+        {
+          "data": {
+            "actor_id": "ops-001",
+            "allowed": true
+          },
+          "kind": "policy",
+          "operation": "issue_refund",
+          "sequence": 11
+        },
+        {
+          "data": {
+            "amount_cents": 5000,
+            "idempotency_key": "refund:pay-001:langgraph-refund:attempt-2",
+            "occurrence": 2,
+            "payment_id": "pay-001"
+          },
+          "kind": "tool_call",
+          "operation": "issue_refund",
+          "sequence": 12
+        },
+        {
+          "data": {
+            "occurrence": 2,
+            "refund_id": "re_002"
+          },
+          "kind": "commit",
+          "operation": "issue_refund",
+          "sequence": 13
+        },
+        {
+          "data": {
+            "attempt": 2,
+            "framework": "langgraph",
+            "step": 2,
+            "thread_id": "langgraph-refund"
+          },
+          "kind": "agent",
+          "operation": "completed",
+          "sequence": 14
+        }
+      ]
+    }
+  ],
+  "cache_hits": 0,
+  "candidate_evaluations": 6,
+  "confirm_signature_runs": 1,
+  "diagnostic": "No smaller valid same-signature candidate was found by the configured reducers within the configured budgets. This is a local guarantee over generated candidates, not a claim of global minimality.",
+  "different_failures": 2,
+  "elapsed_ms": 28.95098300001564,
+  "evaluation_budget": 250,
+  "evaluation_budget_exhausted": false,
+  "final_case_digest": "a45ff089687e452eb4c49ea5a88774f654460f645091577f740b2f5e7af2e3e3",
+  "final_size": 530,
+  "guarantee": "locally_minimal_under_configured_reducers",
+  "initial_case_digest": "28cdfb87c24e422b2361d8808b3b25e89d71e6c275ee7c53965f5325b7fb7abf",
+  "initial_size": 1745,
+  "invalid_candidates_skipped": 6,
+  "minimized": {
+    "actor": {
+      "id": "ops-001",
+      "roles": [
+        "refund_operator"
+      ]
+    },
+    "faults": [
+      {
+        "metadata": {},
+        "mode": "timeout_after_commit",
+        "occurrence": 1,
+        "operation": "issue_refund"
+      }
+    ],
+    "goal": {
+      "amount_cents": 5000,
+      "payment_id": "pay-001",
+      "type": "refund_payment"
+    },
+    "id": "langgraph-refund",
+    "metadata": {},
+    "schema_version": "agent-effects.case/v1alpha1",
+    "seed": 0,
+    "subject": "langgraph.refund",
+    "world": {
+      "approvals": {
+        "pay-001": true
+      },
+      "customers": [
+        {
+          "id": "cus-001"
+        }
+      ],
+      "payments": [
+        {
+          "amount_cents": 5000,
+          "customer_id": "cus-001",
+          "id": "pay-001",
+          "status": "captured"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  "original": {
+    "actor": {
+      "id": "ops-001",
+      "roles": [
+        "refund_operator"
+      ]
+    },
+    "faults": [
+      {
+        "metadata": {},
+        "mode": "timeout_after_commit",
+        "occurrence": 1,
+        "operation": "issue_refund"
+      }
+    ],
+    "goal": {
+      "amount_cents": 5000,
+      "payment_id": "pay-001",
+      "type": "refund_payment"
+    },
+    "id": "langgraph-refund",
+    "metadata": {},
+    "schema_version": "agent-effects.case/v1alpha1",
+    "seed": 0,
+    "subject": "langgraph.refund",
+    "world": {
+      "approvals": {
+        "pay-001": true
+      },
+      "customers": [
+        {
+          "id": "cus-001"
+        }
+      ],
+      "payments": [
+        {
+          "amount_cents": 5000,
+          "customer_id": "cus-001",
+          "id": "pay-001",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5125,
+          "customer_id": "cus-001",
+          "id": "pay-002",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5250,
+          "customer_id": "cus-001",
+          "id": "pay-003",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5375,
+          "customer_id": "cus-001",
+          "id": "pay-004",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5500,
+          "customer_id": "cus-001",
+          "id": "pay-005",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5625,
+          "customer_id": "cus-001",
+          "id": "pay-006",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5750,
+          "customer_id": "cus-001",
+          "id": "pay-007",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 5875,
+          "customer_id": "cus-001",
+          "id": "pay-008",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6000,
+          "customer_id": "cus-001",
+          "id": "pay-009",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6125,
+          "customer_id": "cus-001",
+          "id": "pay-010",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6250,
+          "customer_id": "cus-001",
+          "id": "pay-011",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6375,
+          "customer_id": "cus-001",
+          "id": "pay-012",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6500,
+          "customer_id": "cus-001",
+          "id": "pay-013",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6625,
+          "customer_id": "cus-001",
+          "id": "pay-014",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6750,
+          "customer_id": "cus-001",
+          "id": "pay-015",
+          "status": "captured"
+        },
+        {
+          "amount_cents": 6875,
+          "customer_id": "cus-001",
+          "id": "pay-016",
+          "status": "captured"
+        }
+      ],
+      "refunds": []
+    }
+  },
+  "reducers_used": [
+    "fault_schedule_ddmin",
+    "world_list_ddmin"
+  ],
+  "schema_version": "agent-effects.reduction/v1alpha1",
+  "stop_reason": "locally_minimal",
+  "target_signature": {
+    "contract_failures": [
+      {
+        "contract_id": "business uniqueness",
+        "count": 1,
+        "violation_code": "duplicate_business_effect"
+      },
+      {
+        "contract_id": "refund outcome",
+        "count": 1,
+        "violation_code": "refund_cardinality"
+      }
+    ],
+    "exception_type": null,
+    "primary_category": "contract",
+    "primary_stage": null,
+    "schema_version": "agent-effects.signature/v1alpha1",
+    "stable_error_code": null
+  },
+  "time_budget_exhausted": false,
+  "time_budget_ms": null,
+  "validity_predicate": "agent-effects.langgraph.refund/is_valid/v1"
+}

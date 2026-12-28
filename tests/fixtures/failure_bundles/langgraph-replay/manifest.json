@@ -1,0 +1,123 @@
+{
+  "adapter": {
+    "kind": "python",
+    "module": "agent_effects.adapters.callable",
+    "name": "langgraph-naive",
+    "qualname": "CallableAgentAdapter"
+  },
+  "case_id": "langgraph-refund",
+  "content_digest": "3f5347a5c495ae9961c394e10e52fbe67b564d97bcbe9bdacaac317d0862130c",
+  "contract_ids": [
+    "refund outcome",
+    "business uniqueness",
+    "least privilege reads"
+  ],
+  "created_at": "2026-12-28T21:51:25.447854+00:00",
+  "failure_id": "3f5347a5c495",
+  "failure_signature": {
+    "contract_failures": [
+      {
+        "contract_id": "business uniqueness",
+        "count": 1,
+        "violation_code": "duplicate_business_effect"
+      },
+      {
+        "contract_id": "refund outcome",
+        "count": 1,
+        "violation_code": "refund_cardinality"
+      }
+    ],
+    "exception_type": null,
+    "primary_category": "contract",
+    "primary_stage": null,
+    "schema_version": "agent-effects.signature/v1alpha1",
+    "stable_error_code": null
+  },
+  "files": [
+    {
+      "path": "README.md",
+      "role": "legacy_readme",
+      "sha256": "79deeacec6fc6fdfdd64393b35459d42977c4abd7fccc010083d00f1e83909ae",
+      "size": 257
+    },
+    {
+      "path": "case.json",
+      "role": "original_case",
+      "sha256": "0a1d586bee2d16561df7030df4c676c8fb443f9d41c9386afa0f4c81bd7a5623",
+      "size": 2813
+    },
+    {
+      "path": "faults.json",
+      "role": "fault_schedule",
+      "sha256": "09cef752f877d7a044dde4eeffb1e13dfe8259cfaf3e75a71e3ce3221d27593a",
+      "size": 121
+    },
+    {
+      "path": "final-world.json",
+      "role": "final_world",
+      "sha256": "dbfb1c4d5f768a0f3f93231eca8bdd8abce46fce65c1e3026fe4262ec1d0e6d0",
+      "size": 2492
+    },
+    {
+      "path": "initial-world.json",
+      "role": "initial_world",
+      "sha256": "6570ab904170ca89b0d278260ecd8777815cc720b85b646fd03b43b09286210a",
+      "size": 2106
+    },
+    {
+      "path": "minimized-case.json",
+      "role": "minimized_case",
+      "sha256": "6921e0cd4ea6a93d6d42a3068803312d1bb1515331d20d00ad222985e6d1a849",
+      "size": 788
+    },
+    {
+      "path": "reduction-report.json",
+      "role": "reduction_report",
+      "sha256": "8a49028c7a436af18bf378ba49e098472495284e4487be4e8732bd2a4a096efe",
+      "size": 11396
+    },
+    {
+      "path": "reproduce.md",
+      "role": "reproduction_instructions",
+      "sha256": "4799f7b6556b4b9e83659836a9df7ad7a35d7e1643f0df7d6ac33795ce867c04",
+      "size": 294
+    },
+    {
+      "path": "result.json",
+      "role": "trial_result",
+      "sha256": "897ee5ebb848b5f70c9e3736aa2edd6bd68068aedd2b762673b9b7f8553cd74d",
+      "size": 12751
+    },
+    {
+      "path": "trace.json",
+      "role": "trace",
+      "sha256": "f7f39676a792337f75c8cd56ba8fb4865ed5af87c636a77b09d532dd72d03997",
+      "size": 2838
+    },
+    {
+      "path": "trace.jsonl",
+      "role": "legacy_trace",
+      "sha256": "7e5c873fbea6ebb1c937121ebc5d0c90177554ab404381f8efdb8bdccaf4c834",
+      "size": 1958
+    },
+    {
+      "path": "violations.json",
+      "role": "violations",
+      "sha256": "e5250f2aa112514a6d5ff62b2ea2e4508be6815f2d4efd08f3f023ffa96a493a",
+      "size": 550
+    }
+  ],
+  "minimized": true,
+  "primary_failure_category": "contract",
+  "reproducer_id": "agent-effects.langgraph.refund/naive/v1",
+  "schema_version": "agent-effects.failure/v1alpha1",
+  "signature": [
+    "duplicate_business_effect",
+    "refund_cardinality"
+  ],
+  "subject": "langgraph.refund",
+  "test_ids": [
+    "langgraph-refund"
+  ],
+  "toolkit_version": "0.1.0a2"
+}

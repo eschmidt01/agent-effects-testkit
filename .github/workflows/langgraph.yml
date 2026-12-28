@@ -79,5 +79,3 @@ jobs:
           grep -q 'Observed 2 refunds' failures/*-report.html
           agent-effects langgraph --agent idempotent
           agent-effects langgraph --agent reconcile
-          # Capture the synthetic demo for the first public regression fixture.
-          python -c 'from pathlib import Path; import json, sys; print("SAMPLE_START"); print(json.dumps({f.name: f.read_text() for f in Path(sys.argv[1]).iterdir()}, indent=2)); print("SAMPLE_END")' "$bundle"

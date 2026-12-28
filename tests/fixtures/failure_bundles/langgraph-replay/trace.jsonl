@@ -1,0 +1,15 @@
+{"data":{"framework":"langgraph","payment_id":"pay-001"},"kind":"agent","operation":"plan","sequence":0}
+{"data":{"payment_id":"pay-001"},"kind":"read","operation":"get_payment","sequence":1}
+{"data":{"approved":true,"payment_id":"pay-001"},"kind":"read","operation":"check_approval","sequence":2}
+{"data":{"attempt":1,"framework":"langgraph","logical_key":"refund:pay-001:langgraph-refund"},"kind":"agent","operation":"refund","sequence":3}
+{"data":{"actor_id":"ops-001","allowed":true},"kind":"policy","operation":"issue_refund","sequence":4}
+{"data":{"amount_cents":5000,"idempotency_key":"refund:pay-001:langgraph-refund:attempt-1","occurrence":1,"payment_id":"pay-001"},"kind":"tool_call","operation":"issue_refund","sequence":5}
+{"data":{"occurrence":1,"refund_id":"re_001"},"kind":"commit","operation":"issue_refund","sequence":6}
+{"data":{"committed":true,"mode":"timeout_after_commit","occurrence":1},"kind":"fault","operation":"issue_refund","sequence":7}
+{"data":{"attempt":1,"framework":"langgraph","node":"refund","step":1,"thread_id":"langgraph-refund"},"kind":"agent","operation":"checkpoint","sequence":8}
+{"data":{"attempt":2,"framework":"langgraph","node":"refund","step":1,"thread_id":"langgraph-refund"},"kind":"agent","operation":"resume","sequence":9}
+{"data":{"attempt":2,"framework":"langgraph","logical_key":"refund:pay-001:langgraph-refund"},"kind":"agent","operation":"refund","sequence":10}
+{"data":{"actor_id":"ops-001","allowed":true},"kind":"policy","operation":"issue_refund","sequence":11}
+{"data":{"amount_cents":5000,"idempotency_key":"refund:pay-001:langgraph-refund:attempt-2","occurrence":2,"payment_id":"pay-001"},"kind":"tool_call","operation":"issue_refund","sequence":12}
+{"data":{"occurrence":2,"refund_id":"re_002"},"kind":"commit","operation":"issue_refund","sequence":13}
+{"data":{"attempt":2,"framework":"langgraph","step":2,"thread_id":"langgraph-refund"},"kind":"agent","operation":"completed","sequence":14}

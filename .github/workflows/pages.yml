@@ -4,13 +4,13 @@ on:
   push:
     branches:
       - main
-      - feat/visual-failure-report
     paths:
       - ".github/workflows/pages.yml"
       - "docs/**"
       - "mkdocs.yml"
       - "src/agent_effects/report.py"
-      - "tests/fixtures/failure_bundles/refund-lost-ack/**"
+      - "tests/fixtures/failure_bundles/**"
+      - "scripts/generate_failure_report.py"
   workflow_dispatch:
 
 permissions:
@@ -33,10 +33,10 @@ jobs:
           python-version: "3.11"
           enable-cache: true
       - run: uv sync --locked --extra docs
-      - name: Verify the public synthetic report is reproducible
+      - name: Verify the public synthetic reports are reproducible
         run: |
           uv run python scripts/generate_failure_report.py
-          git diff --exit-code -- docs/reports/refund-lost-ack.html
+          git diff --exit-code -- docs/reports/
       - run: uv run mkdocs build --strict --site-dir site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

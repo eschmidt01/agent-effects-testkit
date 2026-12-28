@@ -93,3 +93,20 @@ def test_verified_bundle_replays_the_same_failure_and_supports_repaired_policies
         )
         assert repaired.reproducer_id == identifier
         assert repaired.passed, repaired.contracts.violations
+
+
+def test_published_bundle_matches_the_live_graph_and_reduces_to_one_payment() -> None:
+    pytest.importorskip("langgraph")
+    from agent_effects.integrations.langgraph.demo import reduce_failure
+    from agent_effects.integrations.langgraph.refund import make_case, run_case
+
+    fixture = Path(__file__).parent / "fixtures" / "failure_bundles" / "langgraph-replay"
+    bundle = FailureBundle.load(fixture)
+    fresh = asyncio.run(run_case(make_case(), "naive"))
+    assert fresh.model_copy(update={"elapsed_ms": bundle.result.elapsed_ms}) == bundle.result
+    reduction = asyncio.run(reduce_failure(fresh, "naive"))
+    assert reduction.minimized == bundle.minimized_case
+    original = fresh.case.world["payments"]
+    assert isinstance(original, list) and len(original) == 16
+    assert reduction.minimized.world["payments"] == original[:1]
+    assert asyncio.run(reproduction.reproduce_bundle(bundle)).matched
