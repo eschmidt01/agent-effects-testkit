@@ -170,6 +170,14 @@ class WorldCollectionReducer:
                 )
 
 
+def _optional_collection(case: TestCase, path: JsonPath) -> JsonValue:
+    """An earlier reducer may already have removed this collection or its parent."""
+    try:
+        return _read_path(case.world, path)
+    except (KeyError, IndexError, TypeError):
+        return None
+
+
 @dataclass(frozen=True, slots=True)
 class ListDDMinReducer:
     """Partition-reduce a list at a configured world path."""
@@ -178,7 +186,7 @@ class ListDDMinReducer:
     name: str = "world_list_ddmin"
 
     def candidates(self, case: TestCase) -> Iterable[ReductionCandidate]:
-        current = _read_path(case.world, self.path)
+        current = _optional_collection(case, self.path)
         if not isinstance(current, list):
             return
         for indices in _ddmin_removals(len(current)):
@@ -203,7 +211,7 @@ class MappingKeyReducer:
     name: str = "world_mapping_keys_ddmin"
 
     def candidates(self, case: TestCase) -> Iterable[ReductionCandidate]:
-        current = _read_path(case.world, self.path)
+        current = _optional_collection(case, self.path)
         if not isinstance(current, dict):
             return
         keys = tuple(sorted(key for key in current if key not in self.protected))

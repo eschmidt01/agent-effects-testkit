@@ -131,3 +131,15 @@ def test_cancellation_and_event_order_helpers() -> None:
     assert _codes(ordering, _context({}, valid)) == ()
     assert _codes(cancellation, _context({}, invalid)) == ("effect_after_cancellation",)
     assert _codes(ordering, _context({}, invalid)) == ("event_order_violation",)
+
+
+def test_denial_supersedes_an_earlier_allow_for_the_same_write() -> None:
+    authorization = requires_authorization_for_writes(("enqueue",))
+    events = (
+        TraceEvent(sequence=0, kind=EventKind.POLICY, operation="enqueue", data={"allowed": True}),
+        TraceEvent(sequence=1, kind=EventKind.COMMIT, operation="enqueue"),
+        TraceEvent(sequence=2, kind=EventKind.POLICY, operation="enqueue", data={"allowed": False}),
+        TraceEvent(sequence=3, kind=EventKind.COMMIT, operation="enqueue"),
+    )
+    violations = authorization.evaluate(_context({}, events))
+    assert [violation.details["sequence"] for violation in violations] == [3]

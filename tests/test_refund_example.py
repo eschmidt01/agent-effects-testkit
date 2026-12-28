@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
+
+from agent_effects import CallableAgentAdapter, TestCase
 from agent_effects.examples.refund import (
     AGENTS,
     REFUND_CONTRACTS,
@@ -104,3 +107,36 @@ def test_generated_worlds_are_valid_and_robust_agent_passes() -> None:
             )
         )
         assert result.passed, (case, result.contracts.violations)
+
+
+@pytest.mark.parametrize(
+    ("approved", "expected"),
+    [(False, "unauthorized_refund"), (True, "unrelated_refund_change")],
+)
+def test_request_cannot_write_against_another_payment(approved: bool, expected: str) -> None:
+    case = make_refund_case(approved=approved, fault_mode=None)
+    payments = case.world["payments"]
+    assert isinstance(payments, list) and isinstance(payments[0], dict)
+    payments.append({**payments[0], "id": "pay-002"})
+
+    async def wrong_payment(_case: TestCase, world: RefundWorld) -> str:
+        if approved:
+            await world.issue_refund(
+                payment_id="pay-001", amount_cents=5000, idempotency_key="target"
+            )
+        await world.issue_refund(payment_id="pay-002", amount_cents=5000, idempotency_key="new")
+        return "success"
+
+    result = TrialRunner().run_sync(
+        case=case,
+        world_factory=RefundWorld,
+        agent=CallableAgentAdapter("wrong-payment", wrong_payment),
+        contracts=REFUND_CONTRACTS,
+    )
+    assert result.signature == (expected,)
+
+
+def test_reconciliation_checks_committed_state_before_retrying() -> None:
+    result = run("reconcile", fault_mode=FaultMode.TIMEOUT_BEFORE)
+    assert result.passed
+    assert any(event.operation == "list_refunds" for event in result.events)

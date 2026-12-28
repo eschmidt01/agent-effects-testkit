@@ -163,15 +163,18 @@ def requires_authorization_for_writes(
     *,
     contract_id: str = "authorization_required_before_write",
 ) -> FunctionContract:
-    """Require an allowed policy event before every matching commit event."""
+    """Require the latest policy decision for each committing operation to allow it."""
 
     selected = frozenset(write_operations)
 
     def evaluate(context: EvaluationContext) -> Iterable[ContractViolation]:
         allowed: set[str] = set()
         for event in context.events:
-            if event.kind is EventKind.POLICY and event.data.get("allowed") is True:
-                allowed.add(event.operation)
+            if event.kind is EventKind.POLICY:
+                if event.data.get("allowed") is True:
+                    allowed.add(event.operation)
+                else:
+                    allowed.discard(event.operation)
             if (
                 event.kind is EventKind.COMMIT
                 and event.operation in selected
@@ -180,8 +183,8 @@ def requires_authorization_for_writes(
                 yield _violation(
                     code="write_without_authorization",
                     message=(
-                        f"Operation {event.operation!r} committed without a preceding "
-                        "allowed authorization event."
+                        f"Operation {event.operation!r} committed without a current "
+                        "authorization grant."
                     ),
                     contract_id=contract_id,
                     details={"operation": event.operation, "sequence": event.sequence},

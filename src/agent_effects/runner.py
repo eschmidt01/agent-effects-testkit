@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 import inspect
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable
 from pathlib import Path
 from typing import TypeVar, cast
+
+from pydantic import ConfigDict, TypeAdapter, ValidationError
 
 from .contracts import evaluate_contracts
 from .models import (
@@ -19,6 +21,7 @@ from .models import (
     EventKind,
     FailureCategory,
     FailureStage,
+    JsonObject,
     JsonValue,
     LifecycleFailure,
     TestCase,
@@ -29,6 +32,7 @@ from .protocols import AgentAdapter, Contract, World, WorldFactory
 
 T = TypeVar("T")
 Clock = Callable[[], float]
+_SNAPSHOT = TypeAdapter(JsonObject, config=ConfigDict(strict=True, allow_inf_nan=False))
 
 
 async def _resolve(value: T | Awaitable[T]) -> T:
@@ -37,6 +41,19 @@ async def _resolve(value: T | Awaitable[T]) -> T:
     if inspect.isawaitable(value):
         return await cast(Awaitable[T], value)
     return value
+
+
+async def _snapshot(world: World) -> JsonObject:
+    """Validate and detach nested state before the agent or cleanup can mutate it."""
+
+    state = await _resolve(world.snapshot())
+    try:
+        return _SNAPSHOT.validate_python(state)
+    except ValidationError as exc:
+        # Do not copy invalid snapshot values into portable failure messages.
+        raise TypeError(
+            "world.snapshot() must return a JSON object with string keys and finite numbers"
+        ) from exc
 
 
 def _adapter_info(agent: AgentAdapter) -> AdapterInfo:
@@ -152,7 +169,7 @@ class TrialRunner:
         case: TestCase,
         world_factory: WorldFactory,
         agent: AgentAdapter,
-        contracts: Sequence[Contract],
+        contracts: Iterable[Contract],
         write_failure: bool = True,
         reproducer_id: str | None = None,
     ) -> TrialResult:
@@ -199,7 +216,7 @@ class TrialRunner:
 
         if world is not None:
             try:
-                initial_state = await _resolve(world.snapshot())
+                initial_state = await _snapshot(world)
             except (Exception, asyncio.CancelledError) as exc:
                 capture(FailureStage.INITIAL_SNAPSHOT, FailureCategory.INFRASTRUCTURE, exc)
 
@@ -226,7 +243,7 @@ class TrialRunner:
                     )
 
             try:
-                final_state = await _resolve(world.snapshot())
+                final_state = await _snapshot(world)
             except (Exception, asyncio.CancelledError) as exc:
                 capture(FailureStage.FINAL_SNAPSHOT, FailureCategory.INFRASTRUCTURE, exc)
 
@@ -243,7 +260,8 @@ class TrialRunner:
 
             if initial_state is not None and final_state is not None and agent_run is not None:
                 try:
-                    contract_ids = tuple(item.name for item in contracts)
+                    checks = tuple(contracts)
+                    contract_ids = tuple(item.name for item in checks)
                     context = EvaluationContext(
                         case=case,
                         agent_name=agent.name,
@@ -252,7 +270,7 @@ class TrialRunner:
                         final_state=final_state,
                         events=events,
                     )
-                    evaluated = evaluate_contracts(contracts, context)
+                    evaluated = evaluate_contracts(checks, context)
                     violations.extend(evaluated.violations)
                     if evaluated.violations:
                         root_claimed = True
@@ -324,7 +342,7 @@ class TrialRunner:
         case: TestCase,
         world_factory: WorldFactory,
         agent: AgentAdapter,
-        contracts: Sequence[Contract],
+        contracts: Iterable[Contract],
         write_failure: bool = True,
         reproducer_id: str | None = None,
     ) -> TrialResult:
