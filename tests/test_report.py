@@ -211,3 +211,13 @@ def test_report_cli_keeps_nested_domain_paths_copyable(tmp_path: Path) -> None:
     )
     assert result.exit_code == 0, result.stdout
     assert str(output) in result.stdout
+
+
+def test_long_checkpoint_events_can_wrap_without_losing_metadata() -> None:
+    bundle = FailureBundle.load(FIXTURE.with_name("langgraph-replay"))
+    rendered = render_bundle_report(bundle)
+    assert 'class="event-main"' in rendered
+    timeline = rendered.split('<ol class="timeline">')[1].split("</ol>")[0]
+    assert "&quot;thread_id&quot;: &quot;langgraph-refund&quot;" in timeline
+    assert re.search(r"\.event-main small\s*\{[^}]*overflow-wrap:\s*anywhere", rendered)
+    assert "text-overflow:ellipsis" not in rendered

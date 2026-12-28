@@ -50,6 +50,7 @@ changes with explicit migration notes.
 
 ### Fixed
 
+- Long event metadata wraps in standalone reports on narrow screens.
 - The runner evaluates generator-supplied contracts after recording their IDs.
   Explicitly parameterized callable adapters work on Python 3.11.
 - Snapshots now capture independent nested state. Invalid, missing or

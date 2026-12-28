@@ -28,12 +28,10 @@ def _escape(value: object) -> str:
 
 
 def _json(value: object, *, compact: bool = False) -> str:
-    separators = (",", ":") if compact else None
     rendered = json.dumps(
         value,
         ensure_ascii=False,
         indent=None if compact else 2,
-        separators=separators,
         sort_keys=True,
     )
     return _escape(rendered)
@@ -273,14 +271,14 @@ def render_bundle_report(bundle: FailureBundle) -> str:
     :root {{ color-scheme:light dark; --bg:#fff; --panel:#f6f8fa; --text:#1f2328; --muted:#59636e; --line:#d0d7de; --accent:#0969da; --bad:#cf222e; --warn:#9a6700; --commit:#1f883d; --code:#f6f8fa; }}
     @media (prefers-color-scheme:dark) {{ :root {{ --bg:#0d1117; --panel:#161b22; --text:#e6edf3; --muted:#8b949e; --line:#30363d; --accent:#58a6ff; --bad:#ff7b72; --warn:#d29922; --commit:#3fb950; --code:#161b22; }} }}
     * {{ box-sizing:border-box; }} body {{ margin:0; background:var(--bg); color:var(--text); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
-    main {{ max-width:1080px; margin:auto; padding:36px 24px 72px; }} header {{ border-bottom:1px solid var(--line); padding-bottom:28px; }}
+    main {{ max-width:1080px; margin:auto; padding:36px clamp(16px,5vw,24px) 72px; overflow-wrap:anywhere; }} header {{ border-bottom:1px solid var(--line); padding-bottom:28px; }}
     .eyebrow {{ color:var(--muted); font-size:.78rem; font-weight:650; letter-spacing:.06em; text-transform:uppercase; }} h1 {{ font-size:clamp(2rem,4vw,3rem); line-height:1.12; margin:.3em 0; letter-spacing:-.025em; }} h2 {{ border-bottom:1px solid var(--line); margin-top:42px; padding-bottom:8px; font-size:1.45rem; }} h3 {{ margin-top:26px; }}
     .lede {{ font-size:1.05rem; max-width:800px; }} .warning {{ margin-top:22px; padding:12px 16px; border:1px solid var(--line); border-left:4px solid var(--warn); background:var(--panel); }}
     .outcome {{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:24px 0; }} .outcome div,.stat-grid div {{ background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:16px; }} .outcome strong {{ display:block; font-size:1.25rem; }} .expected strong {{ color:var(--commit); }} .observed strong {{ color:var(--bad); }}
     table {{ width:100%; border-collapse:separate; border-spacing:0; background:var(--bg); border:1px solid var(--line); border-radius:6px; overflow:hidden; }} th,td {{ text-align:left; vertical-align:top; border-bottom:1px solid var(--line); border-right:1px solid var(--line); padding:9px 11px; }} tr:last-child td {{ border-bottom:0; }} th:last-child,td:last-child {{ border-right:0; }} th {{ background:var(--panel); font-size:.76rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }}
     code,pre {{ font-family:ui-monospace,SFMono-Regular,Consolas,monospace; }} code {{ overflow-wrap:anywhere; }} pre {{ white-space:pre-wrap; overflow-wrap:anywhere; padding:13px; background:var(--code); border:1px solid var(--line); border-radius:6px; }}
-    .timeline {{ list-style:none; padding:0; position:relative; }} .event {{ display:flex; gap:12px; padding:8px 0; }} .sequence {{ display:grid; place-items:center; flex:0 0 30px; height:30px; border:1px solid var(--line); border-radius:50%; font-size:.78rem; font-weight:700; background:var(--bg); }} .event-main {{ min-width:0; }} .event-main strong {{ display:inline-block; min-width:108px; text-transform:uppercase; font-size:.7rem; letter-spacing:.05em; }} .event-main small {{ display:block; color:var(--muted); }} .event-commit .sequence {{ border-color:var(--commit); color:var(--commit); }} .event-fault .sequence {{ border-color:var(--bad); color:var(--bad); }}
-    .violation {{ border:1px solid var(--line); border-left:4px solid var(--bad); background:var(--panel); border-radius:0 6px 6px 0; padding:14px 16px; margin:12px 0; }} .violation div {{ display:flex; gap:12px; align-items:center; }} .violation span,.muted {{ color:var(--muted); }}
+    .timeline {{ list-style:none; padding:0; position:relative; }} .event {{ display:flex; gap:12px; padding:8px 0; }} .sequence {{ display:grid; place-items:center; flex:0 0 30px; height:30px; border:1px solid var(--line); border-radius:50%; font-size:.78rem; font-weight:700; background:var(--bg); }} .event-main {{ min-width:0; }} .event-main strong {{ display:inline-block; min-width:108px; text-transform:uppercase; font-size:.7rem; letter-spacing:.05em; }} .event-main small {{ display:block; color:var(--muted); overflow-wrap:anywhere; }} .event-commit .sequence {{ border-color:var(--commit); color:var(--commit); }} .event-fault .sequence {{ border-color:var(--bad); color:var(--bad); }}
+    .violation {{ border:1px solid var(--line); border-left:4px solid var(--bad); background:var(--panel); border-radius:0 6px 6px 0; padding:14px 16px; margin:12px 0; }} .violation div {{ display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }} .violation span,.muted {{ color:var(--muted); }}
     .change-added {{ color:var(--bad); font-weight:700; }} .change-removed {{ color:var(--warn); font-weight:700; }} .change-changed {{ color:var(--commit); font-weight:700; }}
     .stat-grid {{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }} .stat-grid strong,.stat-grid span {{ display:block; }} .stat-grid strong {{ font-size:1.3rem; }} .stat-grid span {{ color:var(--muted); }} .details-grid {{ display:grid; grid-template-columns:180px 1fr; gap:8px 16px; }} .details-grid dt {{ color:var(--muted); }} .details-grid dd {{ margin:0; min-width:0; }}
     details {{ border:1px solid var(--line); background:var(--panel); border-radius:6px; margin:8px 0; }} summary {{ cursor:pointer; padding:11px 13px; font-weight:650; }} details pre {{ margin:0; border:0; border-top:1px solid var(--line); border-radius:0 0 6px 6px; }} footer {{ margin-top:48px; padding-top:24px; border-top:1px solid var(--line); color:var(--muted); }}
