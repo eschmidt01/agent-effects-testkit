@@ -1,0 +1,32 @@
+name: LangGraph
+
+on:
+  pull_request:
+  push:
+    branches: [main, feat/langgraph-checkpoint-replay]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Review optional dependency resolution against the existing lock
+        run: |
+          uv add --optional langgraph 'langgraph>=1.2.12,<1.3' --no-sync
+          git diff --stat -- uv.lock
+          git diff -- uv.lock
+      - name: Verify the checkpointer is available without model credentials
+        run: |
+          uv sync --locked --extra langgraph
+          uv run --no-sync python -c "from langgraph.checkpoint.memory import InMemorySaver; from importlib.metadata import version; print(version('langgraph')); InMemorySaver()"
