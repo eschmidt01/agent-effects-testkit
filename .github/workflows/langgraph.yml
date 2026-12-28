@@ -3,7 +3,7 @@ name: LangGraph
 on:
   pull_request:
   push:
-    branches: [main, feat/langgraph-checkpoint-replay]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

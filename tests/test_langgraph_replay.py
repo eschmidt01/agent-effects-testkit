@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Mapping
+from typing import Protocol
 
 import pytest
 from typing_extensions import TypedDict
@@ -38,7 +39,8 @@ class _State(TypedDict):
     receipt: str
 
 
-_Node = Callable[[_State], Awaitable[_State]]
+class _Node(Protocol):
+    async def __call__(self, state: _State) -> _State: ...
 
 
 def _graph(

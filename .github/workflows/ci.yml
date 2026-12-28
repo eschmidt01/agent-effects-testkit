@@ -31,7 +31,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
       - run: uv sync --locked --extra dev
-      - run: uv run pytest --cov=agent_effects --cov-report=term-missing
+      - name: Test core without framework dependencies
+        run: |
+          uv run python -c "from importlib.util import find_spec; assert find_spec('langgraph') is None"
+          uv run coverage run -m pytest
+          # LangGraph CI enforces the same threshold over the entire package.
+          uv run coverage report --omit='*/agent_effects/integrations/*'
       - run: uv run python -m compileall -q src tests examples scripts
       - name: Installed-wheel smoke test
         shell: bash

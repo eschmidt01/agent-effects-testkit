@@ -18,6 +18,11 @@ BUILTIN_REFUND_REPRODUCERS = frozenset(
     f"{REFUND_REPRODUCER_PREFIX}{name}/v1"
     for name in ("naive", "idempotent", "reconcile", "overreading")
 )
+_LANGGRAPH_REFUND_PREFIX = "agent-effects.langgraph.refund/"
+_LANGGRAPH_REFUND_POLICIES = {
+    f"{_LANGGRAPH_REFUND_PREFIX}{policy}/v1": policy
+    for policy in ("naive", "idempotent", "reconcile")
+}
 
 
 class ReproductionError(RuntimeError):
@@ -68,11 +73,40 @@ async def _run_refund_reproducer(identifier: str, case: TestCase) -> TrialResult
     )
 
 
+def _langgraph_refund_policy(identifier: str) -> str | None:
+    """Reserve this namespace for exact built-in IDs, even without the extra installed."""
+
+    if not identifier.startswith(_LANGGRAPH_REFUND_PREFIX):
+        return None
+    try:
+        return _LANGGRAPH_REFUND_POLICIES[identifier]
+    except KeyError as exc:
+        raise ReproductionError(
+            f"unknown built-in LangGraph refund reproducer: {identifier!r}"
+        ) from exc
+
+
+async def _run_langgraph_refund_reproducer(policy: str, case: TestCase) -> TrialResult:
+    from .integrations.langgraph import ReplayError, require_langgraph
+    from .integrations.langgraph.refund import is_valid, run_case
+
+    if not is_valid(case):
+        raise ReproductionError("invalid LangGraph refund case")
+    try:
+        require_langgraph()
+    except ReplayError as exc:
+        raise ReproductionError(str(exc)) from exc
+    return await run_case(case, policy)
+
+
 async def run_registered_reproducer(identifier: str, case: TestCase) -> TrialResult:
     """Run a built-in or installed entry-point reproducer without importing a path from data."""
 
     if identifier.startswith(REFUND_REPRODUCER_PREFIX):
         return await _run_refund_reproducer(identifier, case)
+    policy = _langgraph_refund_policy(identifier)
+    if policy is not None:
+        return await _run_langgraph_refund_reproducer(policy, case)
 
     matches = [
         entry
@@ -93,7 +127,7 @@ async def run_registered_reproducer(identifier: str, case: TestCase) -> TrialRes
 def inspect_registered_reproducer(identifier: str) -> str:
     """Identify registered code without importing or executing the entry point."""
 
-    if identifier in BUILTIN_REFUND_REPRODUCERS:
+    if identifier in BUILTIN_REFUND_REPRODUCERS or _langgraph_refund_policy(identifier) is not None:
         return f"built-in reproducer {identifier!r}"
     matches = [
         entry

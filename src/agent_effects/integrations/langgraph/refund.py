@@ -94,10 +94,11 @@ async def run_case(case: TestCase, policy: str) -> TrialResult:
     if not is_valid(case):
         raise ValueError("invalid LangGraph refund case")
 
+    from .replay import replay_after_fault, require_langgraph
+
+    require_langgraph()
     from langgraph.checkpoint.memory import InMemorySaver
     from langgraph.graph import END, START, StateGraph
-
-    from .replay import replay_after_fault
 
     async def execute(trial: TestCase, world: RefundWorld) -> AgentRun:
         # A local counter models a fresh provider request ID on each node entry.
