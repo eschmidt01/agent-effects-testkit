@@ -461,7 +461,8 @@ def langgraph_demo(
 
         console.print(f"[bold]LangGraph checkpoint replay[/]  ·  {fault}")
         if from_bundle:
-            typer.echo(f"Saved case: {case.id} ({rows[0].payments} payment records)")
+            unit = "payment" if rows[0].payments == 1 else "payments"
+            typer.echo(f"Saved case: {case.id} ({rows[0].payments} {unit})")
         table = Table(box=box.SIMPLE_HEAD, padding=(0, 1))
         table.add_column("Policy")
         for column in ("Plan node", "Refund node", "Commits", "Refunds"):

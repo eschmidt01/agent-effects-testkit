@@ -209,3 +209,6 @@ def test_verify_repair_against_saved_one_payment_case(policy: str, tmp_path: Pat
     assert row["payments"] == row["commits"] == row["refunds"] == 1
     assert row["refund_entries"] == 2
     assert row["passed"] and not list(tmp_path.iterdir())
+    human = runner.invoke(app, args[:-1])
+    assert human.exit_code == 0
+    assert "Saved case: langgraph-refund (1 payment)" in human.stdout

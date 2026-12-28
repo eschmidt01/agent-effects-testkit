@@ -1,6 +1,39 @@
+# AE-101 — LangGraph checkpoint recovery
+
+Implemented in [PR #24](https://github.com/eschmidt01/agent-effects-testkit/pull/24).
+Use the [guide](../LANGGRAPH.md) to reproduce the lost reply, inspect the
+provider ledger and verify both repairs on the saved input.
+
+## Acceptance and decisions
+
+- A real local graph resumes the single failed node once. A fresh key causes
+  two committed refunds for one request. A stable key and reconciliation
+  each leave one. The same outcome contracts evaluate all three.
+- The [reviewed report](../reports/langgraph-replay.html) comes from an
+  installed-wheel run. The fixture retains one of 16 payments. CI compares
+  the full trial except elapsed time and reruns the reduced failure.
+- Before-commit and fault-free controls, a held tool, cancellation, stale
+  threads, swallowed injections and ordinary timeouts have regression tests.
+- The optional module and compatibility matrix leave the core runtime
+  dependencies and portable schemas intact. See [ADR 0005](../adr/0005-future-langgraph-integration.md).
+
+## Validation and limits
+
+Core, package and [integration checks](../TESTING_STRATEGY.md#ci-matrix)
+exercise Python 3.11–3.13, strict types, the installed wheel and the SQLite
+outbox example. Build the site with `uv run --extra docs mkdocs build --strict`
+and check the generated links and demo with `python scripts/check_docs_site.py site`.
+
+Use dedicated test resources. The current scope excludes concurrent redelivery,
+human approval resumption and process restarts. The next useful evidence is an
+outside team retaining a real application regression. No new distribution
+release is part of this change.
+
+---
+
 # AE-202 — test an existing callable against a real commit
 
-Implemented and validated locally. No remote PR, deployment or release.
+Included as the callable testing foundation in [PR #24](https://github.com/eschmidt01/agent-effects-testkit/pull/24).
 
 ## Pull request summary and acceptance criteria
 
