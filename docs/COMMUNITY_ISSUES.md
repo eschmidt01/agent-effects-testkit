@@ -3,6 +3,15 @@
 These bounded tasks are intended to be opened with the indicated labels. They
 avoid requiring familiarity with the runner internals.
 
+## Good first issue — catch a lost job on timeout
+
+Add a synthetic worker to `tests/test_domain_workflow.py` that treats every
+timeout as success. The normal run and the lost acknowledgement should pass.
+The before-commit case must fail with `missing_job` despite the worker
+claiming success. Check that the retained case still fails after removing
+unrelated requests and that a worker which reads the queue before retrying
+passes. Use the existing SQLite world and deterministic contracts.
+
 ## Good first issue: add report print styles
 
 Labels: `good first issue`, `documentation`

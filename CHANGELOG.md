@@ -8,6 +8,13 @@ changes with explicit migration notes.
 
 ### Added
 
+- `agent-effects init-domain NAME [--output PARENT]` generates a new typed
+  pytest package with a file-backed SQLite queue, editable callable, domain
+  validity rules, outcome checks and replay of reviewed JSON cases.
+- `agent_effects.pytest_plugin.assert_scenario` validates the input, runs a
+  case and saves one checked failure bundle with optional same-signature
+  reduction. Passing reducers opts into rerunning the callable.
+
 - Deterministic `agent-effects bundle report` HTML generation with `--output`
   and local `--open` support
 - Self-contained failure view covering expected/observed state, fault schedule,
@@ -34,6 +41,18 @@ changes with explicit migration notes.
   integration
 
 ### Fixed
+
+- The runner evaluates generator-supplied contracts after recording their IDs.
+  Explicitly parameterized callable adapters work on Python 3.11.
+- Snapshots now capture independent nested state. Invalid, missing or
+  non-finite snapshots fail at the appropriate lifecycle stage.
+- The passing starter counts the requested business key. Refund checks reject
+  writes to unrelated payments, authorization tracks the latest decision, and
+  refund reconciliation reads committed state after either timeout.
+- Child list and mapping reducers tolerate a parent removed earlier.
+- Reports and bundle instructions show local replay guidance when no
+  registered CLI reproducer is declared. The report command preserves long
+  paths and literal brackets when printing the destination.
 
 - Removed an unfinished shell comment and an absolute local path from the
   reproducible terminal demonstration

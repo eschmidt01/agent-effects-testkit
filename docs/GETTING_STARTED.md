@@ -37,6 +37,22 @@ agent-effects version
 Core tests require no network after installation, API key, hosted account, or
 model service.
 
+## Exercise your own code
+
+For the new domain command, install the checkout containing it with
+`python -m pip install -e . pytest` from the repository root. In the same
+environment, run these commands from your application root.
+
+```bash
+agent-effects init-domain invoice_effects --output tests
+python -m pytest -q tests/invoice_effects
+```
+
+The generated package checks a normal write and both sides of a SQLite commit.
+[Connect your callable](WRAPPING_CALLABLES.md), change a retry key to expose
+a duplicate, then save the reduced case as a fourth test. No change to your
+project's pytest configuration is required.
+
 ## Automated clean-room quickstart
 
 The following workflow is exercised by the installed-wheel acceptance test. It

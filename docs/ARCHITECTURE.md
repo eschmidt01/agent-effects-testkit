@@ -104,8 +104,9 @@ all be valid commit boundaries. The testkit does not infer this from HTTP status
 
 ### World layer
 
-A world is an isolated test environment. The starter uses an in-memory refund
-world, but future adapters may target a database transaction, Docker Compose,
+A world is an isolated test environment. The refund example uses an in-memory
+world. The domain scaffold opens a new temporary SQLite database for every trial
+and snapshots it using separate connections. Other adapters may target Docker Compose,
 LocalStack, a service simulator, or an HTTP sandbox.
 
 World requirements:
@@ -163,8 +164,11 @@ ordered reducers. A candidate is evaluated only when:
 A candidate replaces the current case only when the caller's failure predicate
 still holds. The caller usually preserves the original violation signature.
 
-The greedy algorithm is intentionally small; delta debugging is the next major
-algorithmic task.
+The generated pytest package uses `assert_scenario` and `HierarchicalShrinker`.
+It validates the baseline before starting a trial, then rechecks the original
+typed failure signature and uses partition-based reduction on valid candidates.
+The list and mapping reducers skip paths removed by earlier reducers. Only the
+original failure and its reduction report are persisted, in a single bundle.
 
 ### Artifact layer
 

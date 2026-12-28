@@ -19,6 +19,11 @@ failures. For example, an agent exception followed by a close exception reports
 the agent failure as primary and cleanup as secondary. Cleanup is attempted once
 whenever world creation returned a world.
 
+Snapshots must be JSON objects with string keys and finite numbers. The runner
+validates and detaches each snapshot at capture time. Later writes and cleanup
+cannot change the recorded nested state. A missing return, invalid value or
+non-finite number produces a failure at the corresponding snapshot stage.
+
 ## Partial results
 
 `TrialResult.initial_state`, `final_state`, and `agent_run` are optional. `None`

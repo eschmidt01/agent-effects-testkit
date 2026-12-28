@@ -357,31 +357,22 @@ class FailureStore:
         minimized_case = shrink.minimized if shrink is not None else result.case
         adapter = result.adapter or AdapterInfo(name=result.agent_name)
         portable_result = result.model_copy(update={"artifact_path": None, "adapter": adapter})
-        reproduction_text = "\n".join(
-            [
-                "# Reproduce this Agent Effects failure",
-                "",
-                "Verify and rerun the reduced case stored as minimized-case.json:",
-                "",
-                "```bash",
-                "agent-effects bundle verify .",
-                "agent-effects reproduce --dry-run .",
-                "agent-effects reproduce .",
-                "```",
-                "",
-                (
-                    f"Registered reproducer: `{result.reproducer_id}`"
-                    if result.reproducer_id
-                    else "No registered reproducer was declared for this bundle."
-                ),
-                "",
-                (
-                    "`bundle verify` and `bundle inspect` do not execute code. "
-                    "`reproduce` executes the installed registered reproducer."
-                ),
-                "",
-            ]
-        ).encode()
+        if result.reproducer_id:
+            instructions = f"""Registered reproducer: `{result.reproducer_id}`
+
+Verify the bundle. The final command runs installed code in your test environment.
+
+```bash
+agent-effects bundle verify .
+agent-effects reproduce --dry-run .
+agent-effects reproduce .
+```"""
+        else:
+            instructions = """This bundle has no registered CLI reproducer.
+Run `agent-effects bundle verify .` and review `minimized-case.json` before replay.
+Use the originating test adapter to run the case. With an `init-domain` package,
+copy the reviewed JSON into its `regressions/` directory and run pytest."""
+        reproduction_text = f"# Reproduce this Agent Effects failure\n\n{instructions}\n".encode()
         trace_jsonl = _trace_jsonl(portable_result.events)
         readme_text = "\n".join(
             [

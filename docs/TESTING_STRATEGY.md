@@ -30,6 +30,14 @@ The refund domain is an executable specification:
 - unauthorized/unapproved cases do not mutate state;
 - sensitive overreading fails despite correct operational state.
 
+The generated domain is tested as an installed package and as editable source.
+`tests/test_domain_workflow.py` changes the retry key, checks the specific
+violation and commit sequence, verifies the reduced bundle, copies the case
+into the regression directory, and proves the same test passes after the fix.
+It also runs an alternate reconciliation policy against the same contracts.
+`scripts/clean_room_acceptance.py` exercises generation and all three execution
+scenarios from the wheel without the source checkout on the import path.
+
 ### Property-based tests
 
 With the Hypothesis extra installed, generate combinations of:

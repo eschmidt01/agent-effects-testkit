@@ -223,8 +223,19 @@ steps. It must consume the portable bundle and have no server or account.
 
 ### AE-202: Domain scaffold command
 
-`agent-effects init-domain refunds` should generate a world skeleton, validity
-predicate, contracts, tests, and documentation—not agent orchestration.
+Generate an editable, local test package for a developer's existing callable.
+
+- [x] `agent-effects init-domain refunds` creates a fresh package with a world,
+  validity predicate, contracts, pytest cases and instructions. It refuses to
+  replace existing work and executes no generated code.
+- [x] A temporary SQLite transaction demonstrates normal execution, timeout
+  before a write and timeout after commit. The contract detects missing,
+  duplicate, incorrect and unrelated writes.
+- [x] A deliberately broken retry reduces to one valid request under the same
+  failure signature. A reviewed JSON regression fails before the fix and
+  passes afterward. A different safe recovery strategy also passes.
+- [x] The wheel includes the template and its generated package passes in
+  the clean-room workflow without a model, account or network call at runtime.
 
 ### AE-203: Contract helper library
 

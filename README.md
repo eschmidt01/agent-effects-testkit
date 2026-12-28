@@ -40,6 +40,33 @@ Agent Effects Testkit is the formal repository and Python distribution name. It
 is for applied-AI, reliability, and platform engineers whose agents create
 payments, messages, cases, infrastructure changes, or other durable effects.
 
+## Test your own code
+
+Install this checkout in a virtual environment with
+`python -m pip install -e . pytest`. From your application's root, use the
+same environment to generate and run a test package.
+
+```bash
+agent-effects init-domain invoice_effects --output tests
+python -m pytest -q tests/invoice_effects
+```
+
+The generated package tests a SQLite job queue. Replace the sample callable in
+`agent.py` or import your own in `scenario.py`. The callable receives a request,
+a payload and an isolated tool. It needs no Agent Effects imports.
+
+| Try this | What pytest should show |
+| --- | --- |
+| Run the generated tests | Three passes covering normal execution, timeout before commit and lost acknowledgement |
+| Change only the retry to use `key + "-retry"` | One failure. The database contains two jobs for one request. |
+| Copy the reviewed `minimized-case.json` into `regressions/lost_ack.json` | A fourth test reproduces the failure with one request, down from 16 |
+| Restore the stable key | All four tests pass |
+
+[Connect an existing callable and keep a regression](docs/WRAPPING_CALLABLES.md).
+The new command is available in this checkout. Use a package name distinct from
+your application modules. Generated tests can execute the callable repeatedly,
+so use isolated test resources and synthetic data.
+
 ## What the report shows
 
 The standalone HTML report turns a bundle into a reviewable CI artifact:
@@ -72,7 +99,7 @@ distinctions describe testing methods, not claims about specific vendors.
 Agent Effects focuses on the last row while exporting the trace and fault data
 needed to connect it to the others.
 
-## Public API
+## Test an existing world
 
 ```python
 from agent_effects.examples.refund import (
@@ -112,9 +139,9 @@ That distinction matters:
 
 ## Install and start a project
 
-Python 3.11–3.13 is supported. Until `0.1.0a2` is tagged, install from `main` as
-shown above or use a source checkout. The existing `0.1.0a1` GitHub prerelease
-does not include the visual report command.
+Python 3.11–3.13 is supported. Use the local install above for the domain
+scaffold. The original `0.1.0a1` prerelease predates the report and domain
+commands. The smaller `init` templates below also require pytest.
 
 ```bash
 agent-effects init ./my-agent-tests
@@ -184,27 +211,16 @@ Independent external onboarding remains the strongest open adoption gate. See
 the [roadmap](docs/ROADMAP.md), [research limitations](docs/RESEARCH_VALIDATION.md),
 and [validation record](VALIDATION_REPORT.md).
 
-## Architecture at a glance
+## Contribute a failure you can reproduce
 
-```text
-valid initial world + actor + goal + commit-aware fault
-                         ↓
-              run the existing agent
-                         ↓
-        snapshot final world + portable trace
-                         ↓
-             deterministic contracts
-                         ↓
-      same-signature reduced bundle + HTML report
-```
+A useful first contribution is a small synthetic case where a plausible
+recovery policy passes ordinary tests and leaves the wrong state under a
+fault. Show the failing policy and a safe one under the same contract.
+[Start with the contributor walkthrough](CONTRIBUTING.md) or
+[pick a bounded issue](docs/COMMUNITY_ISSUES.md). Coding agents should read
+[`AGENTS.md`](AGENTS.md) and [`TASKS.md`](TASKS.md).
 
-Core source remains framework-neutral under `src/agent_effects/`; the refund
-domain in `src/agent_effects/examples/refund.py` is the executable reference
-specification. Contributors and coding agents should start with
-[`CONTRIBUTING.md`](CONTRIBUTING.md), [`AGENTS.md`](AGENTS.md), and
-[`TASKS.md`](TASKS.md).
-
-## Security, privacy, and contribution
+## Security and privacy
 
 Bundles and reports can contain world state, tool arguments, and identifiers.
 Core performs no automatic redaction in this alpha; adapters own redaction and

@@ -28,6 +28,19 @@ the failure, and create a domain contract in under two hours.
 state, the commit/fault timeline, and the reduced regression case without
 reading raw bundle JSON.
 
+## Test an application callable (AE-202, implemented in source)
+
+The [domain scaffold](WRAPPING_CALLABLES.md) gives developers editable tests
+for a local SQL transaction, three execution scenarios and automatic replay of
+reviewed JSON regressions. The acceptance suite changes a retry key, checks
+that 16 requests reduce to one and reruns the saved failure after the fix.
+
+The open adoption question is whether an engineer outside the project can
+replace the sample tool with their own, then keep the regression in CI.
+Track setup time, the first missed defect and any state-reset friction through
+[voluntary feedback](ALPHA_FEEDBACK.md). Internal examples do not satisfy
+the external gates.
+
 ## Milestone C — one framework proof (`0.2.0a1`, proposed)
 
 - one optional LangGraph integration;
@@ -57,7 +70,6 @@ cases rather than only synthetic imagination.
 ## Milestone E — ecosystem and usability
 
 - deeper local failure-report usability;
-- domain scaffold command;
 - additional contract helpers;
 - privacy-safe public counterexample corpus; and
 - adapters for living environments and common sandbox systems.

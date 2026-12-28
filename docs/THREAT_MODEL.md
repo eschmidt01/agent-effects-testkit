@@ -36,6 +36,24 @@ not isolate filesystem, process, or network access.
 **Mitigation:** run untrusted targets in containers/VMs controlled outside the
 library. Future subprocess/container adapters require a separate security ADR.
 
+### Generated domain tests
+
+`init-domain` copies reviewed source files into a new package inside a trusted
+parent directory. The name is a restricted lowercase identifier. The command
+refuses an existing package, writes files exclusively and never imports the
+generated application. Review the destination and choose a package name that
+does not shadow application dependencies.
+
+Running pytest is the execution boundary. Generated tests collect local
+`regressions/*.json` inputs, validate their schema and domain rules, and run
+the local callable. Review these inputs like test code before including them.
+Reduction may execute that callable many times. Use a fresh, isolated world
+per trial and omit reducers when repeated execution is unsafe. The default
+queue stores synthetic data in a temporary local database, closes each
+connection and removes the database after the trial. A local ignore file
+excludes bundles and reports from normal Git adds. It provides no access
+control or redaction.
+
 ### Secret and personal-data leakage
 
 Snapshots and tool arguments can contain credentials, employee records, payment

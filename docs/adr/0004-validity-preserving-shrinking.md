@@ -16,7 +16,10 @@ also requires strictly lower JSON complexity before evaluating a candidate.
 
 ## Consequences
 
-- Domain integrations must define validity.
+- Domain integrations must define validity. The AE-202 scaffold applies the
+  same predicate before running a reviewed regression and before evaluating
+  each candidate. Reducers that target an optional list or mapping skip it
+  when a preceding reduction removed that path.
 - Reduction may stop before a globally minimal case; the implementation reports
   only the guarantee established under configured reducers and budgets.
 - The resulting reproduction remains meaningful and executable.

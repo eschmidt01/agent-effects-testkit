@@ -74,6 +74,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 agent_effects = ["py.typed"]
+"agent_effects._domain_template" = ["README.md"]
 
 [tool.pytest.ini_options]
 addopts = "-ra --strict-config --strict-markers"
@@ -108,7 +109,6 @@ branch = true
 source = ["agent_effects"]
 omit = [
   "src/agent_effects/__init__.py",
-  "src/agent_effects/pytest_plugin.py",
 ]
 
 [tool.coverage.report]

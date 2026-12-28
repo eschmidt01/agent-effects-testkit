@@ -58,7 +58,10 @@ Record the wheel filename, Python version, operating system, and start time.
 6. Where practical, adapt one deterministic contract to a small stateful
    workflow of your own. Use only a test environment and synthetic data. Record
    time spent modeling state and locating the operation's durable commit
-   boundary separately.
+   boundary separately. If testing a checkout or wheel with `init-domain`,
+   use the [callable walkthrough](WRAPPING_CALLABLES.md) in a separate
+   application. Record whether you could run the reduced case by itself
+   before fixing the bug and whether you kept that test.
 
 7. Submit the voluntary **Alpha adoption report** issue form. A partial report is
    welcome if the trial could not be completed.

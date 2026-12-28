@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import platform
+import shlex
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -103,6 +104,29 @@ def init_project(
     )
 
 
+@app.command("init-domain")
+def init_domain(
+    name: Annotated[str, typer.Argument(help="New snake_case test package name, e.g. refunds")],
+    output: Annotated[
+        Path, typer.Option("--output", help="Parent directory for the new package")
+    ] = Path("."),
+) -> None:
+    """Create a standalone domain test package without running its code."""
+
+    from .scaffolding import ScaffoldError, generate_domain
+
+    try:
+        package = generate_domain(name, output=output)
+    except (ScaffoldError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    path = str(package)
+    if path.startswith(("-", "@")):  # Keep pytest from parsing an option or argument file.
+        path = f"./{path}"
+    typer.echo(
+        f"Created {name} domain tests. Run them with\npython -m pytest -q {shlex.quote(path)}"
+    )
+
+
 @app.command("bundle-show")
 def bundle_show(
     path: Annotated[Path, typer.Argument(exists=True, readable=True)],
@@ -192,9 +216,8 @@ def bundle_report_command(
         report_path = write_bundle_report(bundle, destination)
     except (ValueError, OSError) as exc:
         raise typer.BadParameter(str(exc)) from exc
-    console.print(
-        f"[green]report[/]: {_display_path(report_path)} "
-        "(verified bundle; no reproducer code executed)"
+    typer.echo(
+        f"report: {_display_path(report_path)} (verified bundle, no reproducer code executed)"
     )
     if open_report:
         import webbrowser

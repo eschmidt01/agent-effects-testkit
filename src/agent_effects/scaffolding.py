@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import keyword
+import re
+import sys
+from importlib.resources import files as package_files
 from pathlib import Path, PurePosixPath
 from textwrap import dedent
 
@@ -10,13 +14,83 @@ class ScaffoldError(ValueError):
     """Raised when project generation would be unsafe or destructive."""
 
 
+_DOMAIN_FILES = {
+    "__init__.py": "__init__.py",
+    "agent.py": "agent.py",
+    "world.py": "world.py",
+    "scenario.py": "scenario.py",
+    "checks.py": "test_effects.py",
+    "README.md": "README.md",
+}
+
+# A generated package on the test import path must not shadow the runner or its dependencies.
+_RESERVED_MODULES = sys.stdlib_module_names | {
+    "agent_effects",
+    "agent_effects_pytest",
+    "annotated_doc",
+    "annotated_types",
+    "click",
+    "conftest",
+    "iniconfig",
+    "packaging",
+    "pluggy",
+    "py",
+    "pydantic",
+    "pydantic_core",
+    "pygments",
+    "pytest",
+    "rich",
+    "sitecustomize",
+    "typer",
+    "typing_extensions",
+    "typing_inspection",
+    "usercustomize",
+}
+
+
+def generate_domain(name: str, *, output: Path = Path(".")) -> Path:
+    """Create one new test package under a trusted parent without importing its code."""
+
+    if not re.fullmatch(r"[a-z][a-z0-9_]{0,47}", name):
+        raise ScaffoldError(
+            "domain name must start with a lowercase ASCII letter and contain only "
+            "lowercase ASCII letters, digits and underscores (maximum 48 characters)"
+        )
+    if keyword.iskeyword(name) or name in _RESERVED_MODULES:
+        raise ScaffoldError(f"domain name {name!r} is reserved. Choose a different package name.")
+    if output.is_symlink():
+        raise ScaffoldError("output directory may not be a symbolic link")
+    if (output / f"{name}.py").is_file():
+        raise ScaffoldError(f"domain name {name!r} would shadow {name}.py. Choose a new name.")
+
+    template = package_files("agent_effects").joinpath("_domain_template")
+    contents = {}
+    for source, target in _DOMAIN_FILES.items():
+        text = template.joinpath(source).read_text(encoding="utf-8")
+        contents[target] = text.replace("example_domain", name)
+    contents[".gitignore"] = ".agent-effects/\n__pycache__/\n.pytest_cache/\n*.py[cod]\n"
+    contents["regressions/.gitkeep"] = ""
+
+    output.mkdir(parents=True, exist_ok=True)
+    destination = output / name
+    try:
+        destination.mkdir()
+    except FileExistsError as exc:
+        raise ScaffoldError(f"domain already exists at {destination}. Choose a new name.") from exc
+    (destination / "regressions").mkdir()
+    for relative, content in contents.items():
+        with (destination / relative).open("x", encoding="utf-8", newline="\n") as stream:
+            stream.write(content)
+    return destination
+
+
 NORMAL_TEMPLATE: dict[str, str] = {
     "README.md": dedent(
         """\
         # Agent Effects starter
 
         This passing example wraps a callable agent, snapshots an in-memory world,
-        and checks that exactly one business effect exists.
+        and checks for exactly one effect matching the requested business key.
 
         ```bash
         pytest -q
@@ -47,7 +121,10 @@ NORMAL_TEMPLATE: dict[str, str] = {
 
 
         async def run_agent(case: TestCase, world: StarterWorld) -> AgentRun:
-            world.state["effects"].append({"business_key": case.goal["business_key"]})
+            effects = world.state["effects"]
+            if not isinstance(effects, list):
+                raise ValueError("expected an effects list")
+            effects.append({"business_key": case.goal["business_key"]})
             return AgentRun(status="completed", output="effect created")
         """
     ),
@@ -64,7 +141,7 @@ NORMAL_TEMPLATE: dict[str, str] = {
                 super().__init__(case)
                 self.state: JsonObject = deepcopy(case.world)
 
-            def snapshot(self) -> JsonObject:
+            async def snapshot(self) -> JsonObject:
                 return deepcopy(self.state)
         """
     ),
@@ -81,14 +158,19 @@ NORMAL_TEMPLATE: dict[str, str] = {
             case = TestCase(
                 id="starter-effect",
                 goal={"business_key": "order-001"},
-                world={"effects": []},
+                world={"effects": [{"business_key": "order-999"}]},
             )
             result = asyncio.run(
                 TrialRunner().run(
                     case=case,
                     world_factory=StarterWorld,
                     agent=CallableAgentAdapter("starter-agent", run_agent),
-                    contracts=(exactly_one_effect("effects"),),
+                    contracts=(
+                        exactly_one_effect(
+                            "effects",
+                            predicate=lambda row: row["business_key"] == case.goal["business_key"],
+                        ),
+                    ),
                     write_failure=False,
                 )
             )

@@ -1,5 +1,9 @@
 # Integration guide
 
+For a runnable package in your application, start with the
+[callable walkthrough](WRAPPING_CALLABLES.md). The steps below describe how
+to replace each part with your own domain.
+
 ## 1. Choose one side-effecting workflow
 
 Start with a workflow whose correctness can be inspected deterministically:
@@ -15,7 +19,7 @@ case = TestCase(
     id="case-create-lost-ack",
     actor={"id": "employee-42", "roles": ["employee"]},
     goal={"type": "create_case", "category": "leave"},
-    world={"approvals": {"employee-42": True}, "cases": []},
+    world={"employees": [{"id": "employee-42"}], "approvals": {"employee-42": True}, "cases": []},
     faults=(
         FaultRule(
             operation="create_case",

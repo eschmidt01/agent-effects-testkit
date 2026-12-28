@@ -119,6 +119,18 @@ def main() -> int:
             cwd=demo,
             environment=environment,
         )
+        _run(
+            [str(executable), "init-domain", "invoice_effects", "--output", "tests"],
+            cwd=root,
+            environment=environment,
+        )
+        generated = _run(
+            [str(python), "-m", "pytest", "-q", "tests/invoice_effects"],
+            cwd=root,
+            environment=environment,
+        )
+        if "3 passed" not in generated:
+            raise RuntimeError("installed domain did not exercise all three commit scenarios")
         print("CLEAN_ROOM_ACCEPTANCE=PASS", flush=True)
     return 0
 
