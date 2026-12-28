@@ -54,6 +54,20 @@ connection and removes the database after the trial. A local ignore file
 excludes bundles and reports from normal Git adds. It provides no access
 control or redaction.
 
+### LangGraph checkpoint recovery
+
+A resume can repeat every effect in the failed node. Use a dedicated test
+checkpointer and a fresh synthetic thread with no concurrent writers. Keep
+the same isolated provider across both attempts and reset it between trials.
+Never point a replay test at a production thread, provider or outbox worker.
+
+The helper disables automatic LangSmith tracing during graph execution and
+state inspection. Application callbacks, tools and savers can still log,
+persist data or contact external services. Treat checkpoint stores as
+sensitive. The helper keeps raw checkpoint IDs and runtime context out of its
+trace events, but records the thread ID and node name. Review tool arguments,
+snapshots, outputs and exception messages before sharing a bundle or report.
+
 ### Secret and personal-data leakage
 
 Snapshots and tool arguments can contain credentials, employee records, payment
@@ -108,6 +122,10 @@ executing it.
 `agent_effects.reproducers` entry points after verification. Reproduction still
 executes trusted installed adapter code and must run with test credentials in an
 appropriate external sandbox when the adapter is not trusted.
+
+The built-in LangGraph refund reproducer accepts only the versioned IDs for
+`naive`, `idempotent` and `reconcile`. It validates the case and constructs
+a local synthetic graph. Bundles cannot supply a graph, saver or import path.
 
 ### Oracle failure and false confidence
 

@@ -79,8 +79,12 @@ async def run_agent(case, world):
 adapter = CallableAgentAdapter("application-agent", run_agent)
 ```
 
-Framework integrations should live in optional modules and translate their
-result into `AgentRun`; business tools still point at the instrumented world.
+For [LangGraph checkpoint recovery](LANGGRAPH.md), compile your graph with a
+fresh test saver inside the adapter. Call `replay_after_fault` with the world’s
+recorder, the node that should fail and the expected fault rule. Use
+`expected_fault=None` for a control. If nodes obtain tools through runtime
+context, pass that test context via `context=` so both invocations share the
+same provider. Return just the application result in `AgentRun`.
 
 ## 6. Write outcome contracts
 

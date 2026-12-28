@@ -27,6 +27,23 @@ PYTHONPATH=src pytest -q
 python -m compileall -q src tests examples scripts
 ```
 
+## Working on LangGraph recovery
+
+Start with the [checkpoint guide](docs/LANGGRAPH.md) and
+[SQLite outbox test](examples/langgraph/test_outbox.py). Run the optional
+suite from the repository root.
+
+```bash
+uv sync --locked --extra dev --extra langgraph
+uv run --no-sync pytest -q tests/test_langgraph_*.py examples/langgraph
+uv run --no-sync mypy --strict src tests examples/langgraph
+```
+
+Include a clean control and a case that fails only after a committed write
+loses its acknowledgement. Check the stored rows even when the graph returns
+success. Run the [local checks](docs/TESTING_STRATEGY.md#local-commands)
+before opening a PR. Keep examples synthetic and free of model calls.
+
 ## Pull requests
 
 [Open a pull request](https://github.com/eschmidt01/agent-effects-testkit/compare)

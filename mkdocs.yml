@@ -1,4 +1,5 @@
 site_name: Agent Effects
+site_url: https://eschmidt01.github.io/agent-effects-testkit/
 site_description: Test the world your AI agent leaves behind
 repo_name: eschmidt01/agent-effects-testkit
 repo_url: https://github.com/eschmidt01/agent-effects-testkit
@@ -41,6 +42,7 @@ extra_css:
 nav:
   - Home: index.md
   - Get started:
+      - LangGraph checkpoint replay: LANGGRAPH.md
       - Five-minute quickstart: GETTING_STARTED.md
       - Wrap a callable: WRAPPING_CALLABLES.md
       - Model commit boundaries: COMMIT_BOUNDARIES.md
@@ -77,4 +79,4 @@ nav:
           - Outcome contracts: adr/0002-outcome-contracts-not-exact-traces.md
           - Commit-aware faults: adr/0003-commit-aware-faults.md
           - Valid shrinking: adr/0004-validity-preserving-shrinking.md
-          - Future LangGraph integration: adr/0005-future-langgraph-integration.md
+          - LangGraph recovery boundary: adr/0005-future-langgraph-integration.md

@@ -82,7 +82,18 @@ starts. `agent_effects.pytest_plugin` remains the explicit import location for
 - `CaseReducer`: propose simplified cases;
 - `WorldFactory`, `FailurePredicate`, and `CaseValidator` callables.
 
-A framework integration belongs behind these protocols and an optional extra.
+### Optional LangGraph adapter
+
+A [checkpoint recovery trial](LANGGRAPH.md) wraps the compiled graph in a
+`CallableAgentAdapter`. Two stores play different roles. The checkpointer
+tracks which node can run next. The world snapshots capture committed
+effects, including writes the graph never acknowledged. Both stores survive
+the resume and both start fresh for the next trial.
+
+The helper verifies recovery evidence. The same outcome contracts evaluate
+the ledger for every policy. A registered reproducer builds a fresh graph for
+the reduced case. No saver or framework object enters a portable model.
+See [ADR 0005](adr/0005-future-langgraph-integration.md).
 
 ### Semantic fault layer
 
