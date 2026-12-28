@@ -164,3 +164,48 @@ def test_readable_comparison_and_safe_single_agent(tmp_path: Path) -> None:
     safe = runner.invoke(app, [*args, "--agent", "reconcile"])
     assert safe.exit_code == 0, safe.output
     assert "PASS" in safe.stdout and "naive" not in safe.stdout
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "failure_bundles"
+
+
+@pytest.mark.parametrize(
+    ("name", "extra", "message"),
+    [
+        ("refund-lost-ack", [], "LangGraph refund"),
+        ("langgraph-replay", ["--fault", "none"], "saved fault"),
+        ("langgraph-replay", ["--output", str(FIXTURES / "langgraph-replay")], "outside"),
+    ],
+)
+def test_bundle_selection_fails_closed_before_execution(
+    name: str, extra: list[str], message: str
+) -> None:
+    result = runner.invoke(app, ["langgraph", "--from-bundle", str(FIXTURES / name), *extra])
+    assert result.exit_code == 2
+    assert message in Text.from_ansi(result.stderr).plain
+
+
+def test_tampered_regression_is_never_run(tmp_path: Path) -> None:
+    import shutil
+
+    bundle = shutil.copytree(FIXTURES / "langgraph-replay", tmp_path / "input")
+    (bundle / "minimized-case.json").write_text("{}", encoding="utf-8")
+    result = runner.invoke(app, ["langgraph", "--from-bundle", str(bundle)])
+    assert result.exit_code == 2
+    assert "minimized-case.json" in Text.from_ansi(result.stderr).plain
+
+
+@requires_langgraph
+@pytest.mark.parametrize("policy", ["idempotent", "reconcile"])
+def test_verify_repair_against_saved_one_payment_case(policy: str, tmp_path: Path) -> None:
+    bundle = FIXTURES / "langgraph-replay"
+    args = ["langgraph", "--from-bundle", str(bundle), "--agent", policy, "--json"]
+    result = runner.invoke(app, [*args, "--output", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    assert data["fault"] == "timeout_after_commit"
+    (row,) = data["results"]
+    assert row["agent"] == policy
+    assert row["payments"] == row["commits"] == row["refunds"] == 1
+    assert row["refund_entries"] == 2
+    assert row["passed"] and not list(tmp_path.iterdir())

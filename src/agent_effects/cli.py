@@ -409,8 +409,19 @@ def langgraph_demo(
         str, typer.Option("--agent", help="all, naive, idempotent, or reconcile")
     ] = "all",
     fault: Annotated[
-        str, typer.Option("--fault", help="none, timeout_before, or timeout_after_commit")
-    ] = "timeout_after_commit",
+        str | None,
+        typer.Option("--fault", help="none, timeout_before, or timeout_after_commit (default)"),
+    ] = None,
+    from_bundle: Annotated[
+        Path | None,
+        typer.Option(
+            "--from-bundle",
+            exists=True,
+            file_okay=False,
+            readable=True,
+            help="Test the selected policies on a verified LangGraph refund bundle's reduced case",
+        ),
+    ] = None,
     output: Annotated[
         Path, typer.Option("--output", file_okay=False, help="Directory for failure bundles")
     ] = Path(".agent-effects/failures"),
@@ -425,20 +436,16 @@ def langgraph_demo(
     from dataclasses import asdict
 
     from .integrations.langgraph import ReplayError, require_langgraph
-    from .integrations.langgraph.demo import POLICIES, run_demo
+    from .integrations.langgraph.demo import POLICIES, run_demo, select_case
 
     if agent != "all" and agent not in POLICIES:
         raise typer.BadParameter("--agent must be all, naive, idempotent, or reconcile")
     policies = POLICIES if agent == "all" else (agent,)
     try:
-        mode = None if fault == "none" else FaultMode(fault)
-    except ValueError as exc:
-        raise typer.BadParameter(
-            "--fault must be none, timeout_before, or timeout_after_commit"
-        ) from exc
-    try:
+        case = select_case(fault, from_bundle, output)
+        fault = case.faults[0].mode.value if case.faults else "none"
         require_langgraph()
-        rows = asyncio.run(run_demo(policies, mode, output, report))
+        rows = asyncio.run(run_demo(policies, case, output, report))
     except (ReplayError, OSError, ValueError) as exc:
         raise typer.BadParameter(str(exc)) from exc
 
@@ -453,6 +460,8 @@ def langgraph_demo(
             return str(value) if value is not None else "—"
 
         console.print(f"[bold]LangGraph checkpoint replay[/]  ·  {fault}")
+        if from_bundle:
+            typer.echo(f"Saved case: {case.id} ({rows[0].payments} payment records)")
         table = Table(box=box.SIMPLE_HEAD, padding=(0, 1))
         table.add_column("Policy")
         for column in ("Plan node", "Refund node", "Commits", "Refunds"):

@@ -7,11 +7,35 @@ from pathlib import Path
 
 from ...artifacts import FailureBundle, FailureStore
 from ...models import EventKind, FaultMode, ReductionReport, TestCase, TrialResult
+from ...reproduction import BUILTIN_LANGGRAPH_REFUND_REPRODUCERS
 from ...shrink import FaultScheduleReducer, HierarchicalShrinker, ListDDMinReducer
 from ...signatures import extract_failure_signature
 from .refund import is_valid, make_case, run_case
 
-POLICIES = ("naive", "idempotent", "reconcile")
+POLICIES = tuple(BUILTIN_LANGGRAPH_REFUND_REPRODUCERS.values())
+
+
+def select_case(fault: str | None, bundle_path: Path | None, output: Path) -> TestCase:
+    """Load only the saved input of a verified LangGraph refund regression."""
+    if bundle_path is not None:
+        if fault is not None:
+            raise ValueError("--from-bundle keeps the saved fault. Omit --fault.")
+        bundle = FailureBundle.load(bundle_path)
+        if output.resolve().is_relative_to(bundle.root):
+            raise ValueError("Choose an --output directory outside the input bundle.")
+        if (
+            bundle.manifest.reproducer_id not in BUILTIN_LANGGRAPH_REFUND_REPRODUCERS
+            or not is_valid(bundle.minimized_case)
+        ):
+            raise ValueError("Expected a valid LangGraph refund bundle.")
+        return bundle.minimized_case
+    if fault is None:
+        return make_case()
+    try:
+        mode = None if fault == "none" else FaultMode(fault)
+    except ValueError as exc:
+        raise ValueError("--fault must be none, timeout_before, or timeout_after_commit") from exc
+    return make_case(mode)
 
 
 async def reduce_failure(result: TrialResult, policy: str) -> ReductionReport:
@@ -109,8 +133,7 @@ async def _run_policy(case: TestCase, policy: str, output: Path, report: bool) -
 
 
 async def run_demo(
-    policies: tuple[str, ...], mode: FaultMode | None, output: Path, report: bool
+    policies: tuple[str, ...], case: TestCase, output: Path, report: bool
 ) -> list[_Summary]:
     """Compare selected policies with independent graphs, savers and provider ledgers."""
-    case = make_case(mode)
     return [await _run_policy(case, policy, output, report) for policy in policies]

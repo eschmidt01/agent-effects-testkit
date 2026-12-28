@@ -149,6 +149,20 @@ separately. For application tests without a registered reproducer, keep
 the reviewed `minimized-case.json` in your own test suite and rerun it with
 your own adapter. See [failure bundles](FAILURE_BUNDLE_SPEC.md).
 
+### Verify a repair on the same payment
+
+Use the saved case to test each fix on just the one remaining payment. These
+commands run the selected built-in policies, ignoring the original choice of
+policy. Both should exit 0. The input directory stays intact.
+
+```bash
+agent-effects langgraph --from-bundle "$bundle" --agent idempotent
+agent-effects langgraph --from-bundle "$bundle" --agent reconcile
+```
+
+`--from-bundle` verifies the files and accepts only LangGraph refund examples.
+It uses the saved fault, so combining it with `--fault` is an error.
+
 ### Read results in automation
 
 Use `agent-effects langgraph --json --report --output ./failures`. Standard

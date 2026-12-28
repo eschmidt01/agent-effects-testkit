@@ -77,5 +77,5 @@ jobs:
           agent-effects reproduce --dry-run "$bundle"
           agent-effects reproduce "$bundle"
           grep -q 'Observed 2 refunds' failures/*-report.html
-          agent-effects langgraph --agent idempotent
-          agent-effects langgraph --agent reconcile
+          agent-effects langgraph --agent idempotent --from-bundle "$bundle"
+          agent-effects langgraph --agent reconcile --from-bundle "$bundle"

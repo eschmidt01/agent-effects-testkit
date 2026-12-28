@@ -19,7 +19,7 @@ BUILTIN_REFUND_REPRODUCERS = frozenset(
     for name in ("naive", "idempotent", "reconcile", "overreading")
 )
 _LANGGRAPH_REFUND_PREFIX = "agent-effects.langgraph.refund/"
-_LANGGRAPH_REFUND_POLICIES = {
+BUILTIN_LANGGRAPH_REFUND_REPRODUCERS = {
     f"{_LANGGRAPH_REFUND_PREFIX}{policy}/v1": policy
     for policy in ("naive", "idempotent", "reconcile")
 }
@@ -79,7 +79,7 @@ def _langgraph_refund_policy(identifier: str) -> str | None:
     if not identifier.startswith(_LANGGRAPH_REFUND_PREFIX):
         return None
     try:
-        return _LANGGRAPH_REFUND_POLICIES[identifier]
+        return BUILTIN_LANGGRAPH_REFUND_REPRODUCERS[identifier]
     except KeyError as exc:
         raise ReproductionError(
             f"unknown built-in LangGraph refund reproducer: {identifier!r}"
