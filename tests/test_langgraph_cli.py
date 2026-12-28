@@ -7,6 +7,7 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
+from rich.text import Text
 from typer.testing import CliRunner
 
 from agent_effects.artifacts import FailureBundle
@@ -31,7 +32,7 @@ requires_langgraph = pytest.mark.skipif(
 def test_invalid_options_are_rejected_before_loading_the_extra(flag: str, value: str) -> None:
     result = runner.invoke(app, ["langgraph", flag, value])
     assert result.exit_code == 2
-    assert flag in result.stderr
+    assert flag in Text.from_ansi(result.stderr).plain
 
 
 def test_help_and_missing_extra(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

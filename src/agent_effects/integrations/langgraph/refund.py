@@ -156,6 +156,7 @@ async def run_case(case: TestCase, policy: str) -> TrialResult:
             thread_id=trial.id,
             recorder=world.recorder,
             expected_node="refund",
+            expected_fault=trial.faults[0] if trial.faults else None,
         )
         receipt_id = output.get("receipt_id")
         if not isinstance(receipt_id, str):

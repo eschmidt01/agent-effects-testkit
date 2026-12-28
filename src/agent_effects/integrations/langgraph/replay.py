@@ -7,7 +7,7 @@ from importlib.metadata import PackageNotFoundError, version
 from typing import TYPE_CHECKING, Any
 
 from ...faults import SemanticFault
-from ...models import EventKind, FaultMode, TraceEvent
+from ...models import EventKind, FaultMode, FaultRule, TraceEvent
 from ...trace import EventRecorder
 
 if TYPE_CHECKING:
@@ -73,11 +73,14 @@ async def replay_after_fault(
     thread_id: str,
     recorder: EventRecorder,
     expected_node: str,
+    expected_fault: FaultRule | None,
+    context: object | None = None,
 ) -> Mapping[str, object]:
     """Run a local graph and resume once if an injected tool fault escapes.
 
     Use a dedicated test checkpointer, a synthetic thread ID, and the same
-    recorder as the instrumented tools. A normal run is a useful control.
+    recorder as the instrumented tools. Pass the rule you require, or None
+    for a fault-free control. Both invocations receive the same runtime context.
     Only a single pending node is supported. A second fault, cancellation or
     ordinary application exception propagates to the caller.
     """
@@ -98,12 +101,21 @@ async def replay_after_fault(
         start = len(recorder.events)
         source = None
         try:
-            output = await graph.ainvoke(dict(inputs), config)
+            output = await graph.ainvoke(dict(inputs), config, context=context)
         except SemanticFault as fault:
+            if fault.rule != expected_fault:
+                raise ReplayError("Received a different fault than the test requested.") from fault
             _verify_fault(fault, recorder.events[start:])
             pending = await graph.aget_state(config)
             source = _checkpoint_id(pending)
-            if not source or pending.next != (expected_node,) or pending.interrupts:
+            failed = [task.name for task in pending.tasks if task.error is not None]
+            if (
+                not source
+                or pending.next != (expected_node,)
+                or pending.interrupts
+                or failed != [expected_node]
+                or pending.config.get("configurable", {}).get("thread_id") != thread_id
+            ):
                 raise ReplayError(
                     f"Expected exactly one failed node {expected_node!r} with a saved checkpoint."
                 ) from fault
@@ -130,12 +142,18 @@ async def replay_after_fault(
                 attempt=2,
             )
             # New input starts a turn. Pinning a checkpoint ID creates a fork.
-            output = await graph.ainvoke(None, config)
+            resume_start = len(recorder.events)
+            output = await graph.ainvoke(None, config, context=context)
+            if any(event.kind == EventKind.FAULT for event in recorder.events[resume_start:]):
+                raise ReplayError("The resumed graph handled another injected fault.") from fault
         else:
             if any(event.kind == EventKind.FAULT for event in recorder.events[start:]):
                 raise ReplayError(
                     "A tool fault was handled inside the graph before checkpoint recovery."
                 )
+
+            if expected_fault is not None:
+                raise ReplayError("The expected fault never reached checkpoint recovery.")
 
         final = await graph.aget_state(config)
         current = _checkpoint_id(final)

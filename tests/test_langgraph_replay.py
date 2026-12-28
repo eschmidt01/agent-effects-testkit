@@ -30,6 +30,7 @@ pytest.importorskip("langgraph")
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 
 from agent_effects.integrations.langgraph import ReplayError, replay_after_fault
@@ -65,10 +66,16 @@ def _operations(recorder: EventRecorder) -> list[str]:
 async def _replay(
     graph: CompiledStateGraph[_State, None, _State, _State],
     recorder: EventRecorder,
+    rule: FaultRule | None = None,
     expected: str = "notify",
 ) -> Mapping[str, object]:
     return await replay_after_fault(
-        graph, {"receipt": ""}, thread_id="order-1", recorder=recorder, expected_node=expected
+        graph,
+        {"receipt": ""},
+        thread_id="order-1",
+        recorder=recorder,
+        expected_node=expected,
+        expected_fault=rule,
     )
 
 
@@ -95,7 +102,7 @@ def test_recovery_reuses_the_completed_charge_and_records_a_stable_trace(
                 effect.mark_committed()
             return state
 
-        result = await _replay(_graph(notify, charge=charge), recorder)
+        result = await _replay(_graph(notify, charge=charge), recorder, rule)
         assert result["receipt"] == "receipt-1"
         assert faults.attempts("charge") == 1
         assert faults.attempts("email") == 2
@@ -121,7 +128,7 @@ def test_resume_is_attempted_only_once() -> None:
         return state
 
     with pytest.raises(SemanticFault) as caught:
-        asyncio.run(_replay(_graph(notify), recorder))
+        asyncio.run(_replay(_graph(notify), recorder, rules[0]))
     assert caught.value.rule == rules[1]
     assert faults.attempts("email") == 2
     assert _operations(recorder).count("resume") == 1
@@ -166,7 +173,7 @@ def test_never_resumes_an_unverified_failure_or_approval_request(
 
     expected = "charge" if reason == "wrong-node" else "notify"
     with pytest.raises(error) as caught:
-        asyncio.run(_replay(_graph(notify, charge=charge), recorder, expected))
+        asyncio.run(_replay(_graph(notify, charge=charge), recorder, rule, expected))
     assert type(caught.value) is error
     assert calls == 1
     assert "resume" not in _operations(recorder)
@@ -249,3 +256,79 @@ def test_tool_held_after_commit_preserves_the_write_and_closes_once(cancel: bool
             assert result.passed, result.contracts.violations
 
     asyncio.run(run())
+
+
+@pytest.mark.parametrize("reason", ["missed", "wrong", "caught", "caught-on-resume"])
+def test_failed_injection_cannot_pass_as_a_control(reason: str) -> None:
+    recorder = EventRecorder()
+    wanted = FaultRule(operation="email", mode=FaultMode.TIMEOUT_BEFORE)
+    rules: tuple[FaultRule, ...] = (wanted,)
+    if reason == "wrong":
+        rules = (wanted.model_copy(update={"mode": FaultMode.TIMEOUT_AFTER_COMMIT}),)
+    if reason == "caught-on-resume":
+        rules += (wanted.model_copy(update={"occurrence": 2}),)
+    faults = FaultInjector(rules, recorder)
+
+    async def notify(state: _State) -> _State:
+        try:
+            async with faults.operation("typo" if reason == "missed" else "email") as effect:
+                effect.mark_committed()
+        except SemanticFault as fault:
+            if reason != "caught" and fault.rule.occurrence == 1:
+                raise
+        return state
+
+    with pytest.raises(ReplayError):
+        asyncio.run(_replay(_graph(notify), recorder, wanted))
+    assert _operations(recorder).count("resume") == int(reason == "caught-on-resume")
+    assert "completed" not in _operations(recorder)
+
+
+def test_runtime_context_survives_resume_without_tracing_or_serialization() -> None:
+    from langsmith import tracing_context
+    from langsmith.utils import tracing_is_enabled
+
+    recorder = EventRecorder()
+    rule = FaultRule(operation="email", mode=FaultMode.TIMEOUT_BEFORE)
+    faults = FaultInjector((rule,), recorder)
+    context = {"client": object(), "private": "do-not-export"}
+    observed: list[object] = []
+
+    async def notify(state: _State, runtime: Runtime[dict[str, object]]) -> _State:
+        assert not tracing_is_enabled()
+        observed.append(runtime.context["client"])
+        async with faults.operation("email") as effect:
+            effect.mark_committed()
+        return state
+
+    builder = StateGraph(_State, context_schema=dict[str, object])
+    builder.add_node("notify", notify)
+    builder.add_edge(START, "notify")
+    builder.add_edge("notify", END)
+    with tracing_context(enabled=True):
+        asyncio.run(
+            replay_after_fault(
+                builder.compile(checkpointer=InMemorySaver()),
+                {"receipt": ""},
+                thread_id="runtime",
+                recorder=recorder,
+                expected_node="notify",
+                expected_fault=rule,
+                context=context,
+            )
+        )
+        assert tracing_is_enabled()
+    assert observed == [context["client"], context["client"]]
+    assert "do-not-export" not in str(recorder.events)
+
+
+def test_uncheckpointed_graph_is_rejected_before_starting() -> None:
+    async def notify(state: _State) -> _State:
+        pytest.fail("uncheckpointed graph executed")
+
+    graph = StateGraph(_State)
+    graph.add_node("notify", notify)
+    graph.add_edge(START, "notify")
+    graph.add_edge("notify", END)
+    with pytest.raises(ReplayError, match="checkpointer"):
+        asyncio.run(_replay(graph.compile(), EventRecorder()))
