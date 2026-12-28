@@ -30,6 +30,26 @@ The refund domain is an executable specification:
 - unauthorized/unapproved cases do not mutate state;
 - sensitive overreading fails despite correct operational state.
 
+The generated domain is tested as an installed package and as editable source.
+`tests/test_domain_workflow.py` changes the retry key, checks the specific
+violation and commit sequence, verifies the reduced bundle, copies the case
+into the regression directory, and proves the same test passes after the fix.
+It also runs an alternate reconciliation policy against the same contracts.
+`scripts/clean_room_acceptance.py` exercises generation and all three execution
+scenarios from the wheel without the source checkout on the import path.
+
+### LangGraph checkpoint recovery
+
+Use a real `InMemorySaver`. Assert the plan ran once and the failed node ran
+twice, then count durable effects independently. The [refund example](LANGGRAPH.md)
+checks three policies against a clean control and both timeout boundaries.
+The SQLite outbox example checks committed rows through a separate connection.
+
+Negative cases include a stale thread, a plain timeout, a missing commit
+marker, a swallowed fault and an approval interrupt. Hold a tool after commit
+with an `asyncio.Event` to test release and cancellation without relying on
+sleeps. Verify the final snapshot and exactly one cleanup in both cases.
+
 ### Property-based tests
 
 With the Hypothesis extra installed, generate combinations of:
@@ -81,22 +101,41 @@ mutants include:
 ## Local commands
 
 ```bash
-pytest
-pytest --cov=agent_effects --cov-report=term-missing
-pytest tests/test_hypothesis_refund.py
-ruff check .
-ruff format --check .
-mypy --strict src tests
-python -m compileall -q src tests examples
+uv sync --locked --extra dev
+uv run --no-sync coverage run -m pytest
+uv run --no-sync coverage report --omit='*/agent_effects/integrations/*'
+uv run --no-sync ruff check .
+uv run --no-sync ruff format --check .
+uv run --no-sync mypy --strict src tests
+uv run --no-sync python -m compileall -q src tests examples
+
+# Include the optional framework and the SQLite graph example.
+uv sync --locked --extra dev --extra langgraph
+uv run --no-sync pytest --cov=agent_effects --cov-report=term-missing
+uv run --no-sync mypy --strict src tests examples/langgraph
 ```
 
 ## CI matrix
 
-- Python 3.11, 3.12, 3.13: deterministic and property suites.
-- One job: lint, formatting, strict typing.
-- One job: build wheel/sdist and install them into a clean environment.
-- One job: run examples from installed distributions, not source checkout.
-- Future adapter jobs should pin upstream minimum/current versions.
+Core CI runs the deterministic and property suites on Python 3.11–3.13
+with LangGraph absent. Separate jobs check lint, formatting, typing, docs,
+distributions and installed-wheel workflows.
+
+The [LangGraph workflow](https://github.com/eschmidt01/agent-effects-testkit/blob/main/.github/workflows/langgraph.yml)
+checks the optional dependency, runs the full suite including the examples,
+and checks types against the installed framework. Both workflows enforce
+90% coverage with branch tracking. The framework job includes the integration
+modules in its coverage calculation.
+
+| Python | LangGraph | Purpose |
+| --- | --- | --- |
+| 3.11 | 1.2.12 | Minimum supported version |
+| 3.12 | Version from `uv.lock` | Reproduce the development environment |
+| 3.13 | 1.2.25 | Explicit compatibility pin |
+
+A separate Python 3.12 job installs the wheel with just the public
+`langgraph` extra, verifies and reproduces the reduced case, then runs both
+safe policies from outside the checkout.
 
 ## Release gates
 

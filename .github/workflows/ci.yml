@@ -31,7 +31,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
       - run: uv sync --locked --extra dev
-      - run: uv run pytest --cov=agent_effects --cov-report=term-missing
+      - name: Test core without framework dependencies
+        run: |
+          uv run python -c "from importlib.util import find_spec; assert find_spec('langgraph') is None"
+          uv run coverage run -m pytest
+          # LangGraph CI enforces the same threshold over the entire package.
+          uv run coverage report --omit='*/agent_effects/integrations/*'
       - run: uv run python -m compileall -q src tests examples scripts
       - name: Installed-wheel smoke test
         shell: bash
@@ -68,10 +73,11 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy --strict src tests
       - run: uv run mkdocs build --strict
+      - run: uv run python scripts/check_docs_site.py site
       - name: Prove static report determinism
         run: |
           uv run python scripts/generate_failure_report.py
-          git diff --exit-code -- docs/reports/refund-lost-ack.html
+          git diff --exit-code -- docs/reports/
       - name: Prove schema export determinism
         run: uv run pytest -q tests/test_schemas.py::test_schema_export_is_deterministic_and_matches_checked_in_fixtures
       - name: Verify the checked-in bundle fixture

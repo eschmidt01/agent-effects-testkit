@@ -246,6 +246,18 @@ def _raw_sections(bundle: FailureBundle) -> str:
     )
 
 
+def _reproduction(bundle: FailureBundle) -> str:
+    if bundle.manifest.reproducer_id is None:
+        return """<section id="reproduction"><h2>Replay in your tests</h2>
+<p>This bundle has no registered CLI reproducer. Verify the bundle, review <code>minimized-case.json</code> and run it with the original test adapter. With an <code>init-domain</code> package, copy the reviewed case into its <code>regressions/</code> directory and run pytest.</p>
+<pre><code>agent-effects bundle verify /path/to/bundle
+agent-effects bundle inspect /path/to/bundle</code></pre></section>"""
+    return """<section id="reproduction"><h2>Reproduce</h2><p>Verification and report generation execute no reproducer code. The final command crosses that boundary and executes installed registered code; run it only in an appropriate test environment.</p><pre><code>agent-effects bundle verify /path/to/bundle
+agent-effects bundle inspect /path/to/bundle
+agent-effects reproduce --dry-run /path/to/bundle
+agent-effects reproduce /path/to/bundle</code></pre></section>"""
+
+
 def render_bundle_report(bundle: FailureBundle) -> str:
     """Render one already verified bundle as deterministic standalone HTML."""
 
@@ -298,10 +310,7 @@ def render_bundle_report(bundle: FailureBundle) -> str:
   <section id="violations"><h2>Contract violations</h2>{_violation_cards(bundle)}</section>
   <section id="state-diff"><h2>Structured state diff</h2><table><thead><tr><th>Path</th><th>Change</th><th>Initial</th><th>Final</th></tr></thead><tbody>{_diff_rows(bundle)}</tbody></table></section>
   <section id="reduction"><h2>Reduction</h2>{_reduction(bundle)}</section>
-  <section id="reproduction"><h2>Reproduce</h2><p>Verification and report generation execute no reproducer code. The final command crosses that boundary and executes installed registered code; run it only in an appropriate test environment.</p><pre><code>agent-effects bundle verify /path/to/bundle
-agent-effects bundle inspect /path/to/bundle
-agent-effects reproduce --dry-run /path/to/bundle
-agent-effects reproduce /path/to/bundle</code></pre></section>
+  {_reproduction(bundle)}
   <section id="raw"><h2>Raw verified JSON</h2><p>These collapsible documents are embedded for offline inspection. JavaScript is not required.</p>{_raw_sections(bundle)}</section>
   <footer>Bundle toolkit version: Agent Effects Testkit {_escape(bundle.manifest.toolkit_version)}. This report was derived locally from content verified for integrity and internal consistency. Unsigned hashes do not authenticate provenance.</footer>
 </main>

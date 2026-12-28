@@ -195,3 +195,19 @@ def test_report_cannot_invalidate_verified_bundle_file_set(tmp_path: Path) -> No
         write_bundle_report(bundle, bundle_path / "report.html")
 
     assert FailureBundle.load(bundle_path).manifest == bundle.manifest
+
+
+def test_report_cli_keeps_nested_domain_paths_copyable(tmp_path: Path) -> None:
+    output = (
+        tmp_path
+        / "tests"
+        / "invoice_effects"
+        / ".agent-effects"
+        / "failures"
+        / ("invoice_effects-timeout_after_commit-[red]-report.html")
+    )
+    result = CliRunner().invoke(
+        app, ["bundle", "report", str(FIXTURE), "--output", str(output)], terminal_width=60
+    )
+    assert result.exit_code == 0, result.stdout
+    assert str(output) in result.stdout

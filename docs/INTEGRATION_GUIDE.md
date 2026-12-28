@@ -1,5 +1,9 @@
 # Integration guide
 
+For a runnable package in your application, start with the
+[callable walkthrough](WRAPPING_CALLABLES.md). The steps below describe how
+to replace each part with your own domain.
+
 ## 1. Choose one side-effecting workflow
 
 Start with a workflow whose correctness can be inspected deterministically:
@@ -15,7 +19,7 @@ case = TestCase(
     id="case-create-lost-ack",
     actor={"id": "employee-42", "roles": ["employee"]},
     goal={"type": "create_case", "category": "leave"},
-    world={"approvals": {"employee-42": True}, "cases": []},
+    world={"employees": [{"id": "employee-42"}], "approvals": {"employee-42": True}, "cases": []},
     faults=(
         FaultRule(
             operation="create_case",
@@ -75,8 +79,12 @@ async def run_agent(case, world):
 adapter = CallableAgentAdapter("application-agent", run_agent)
 ```
 
-Framework integrations should live in optional modules and translate their
-result into `AgentRun`; business tools still point at the instrumented world.
+For [LangGraph checkpoint recovery](LANGGRAPH.md), compile your graph with a
+fresh test saver inside the adapter. Call `replay_after_fault` with the world’s
+recorder, the node that should fail and the expected fault rule. Use
+`expected_fault=None` for a control. If nodes obtain tools through runtime
+context, pass that test context via `context=` so both invocations share the
+same provider. Return just the application result in `AgentRun`.
 
 ## 6. Write outcome contracts
 

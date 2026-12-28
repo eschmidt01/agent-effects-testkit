@@ -27,6 +27,23 @@ PYTHONPATH=src pytest -q
 python -m compileall -q src tests examples scripts
 ```
 
+## Working on LangGraph recovery
+
+Start with the [checkpoint guide](docs/LANGGRAPH.md) and
+[SQLite outbox test](examples/langgraph/test_outbox.py). Run the optional
+suite from the repository root.
+
+```bash
+uv sync --locked --extra dev --extra langgraph
+uv run --no-sync pytest -q tests/test_langgraph_*.py examples/langgraph
+uv run --no-sync mypy --strict src tests examples/langgraph
+```
+
+Include a clean control and a case that fails only after a committed write
+loses its acknowledgement. Check the stored rows even when the graph returns
+success. Run the [local checks](docs/TESTING_STRATEGY.md#local-commands)
+before opening a PR. Keep examples synthetic and free of model calls.
+
 ## Pull requests
 
 [Open a pull request](https://github.com/eschmidt01/agent-effects-testkit/compare)
@@ -58,3 +75,31 @@ Use an imperative summary under 72 characters where practical. Prefixes such as
 
 Changes to `v1alpha1` schemas require a migration note. Breaking public API
 changes during alpha are allowed only with tests and changelog documentation.
+
+## First contribution from a retry bug
+
+Reproduce the example from the checkout before changing the toolkit.
+
+```bash
+uv run pytest -q tests/test_domain_workflow.py
+uv run agent-effects init-domain my_effects --output /tmp/agent-effects-trial
+uv run python -m pytest -q /tmp/agent-effects-trial/my_effects
+```
+
+In the generated package, introduce a plausible mistake in the retry policy.
+Try returning success after a timeout without checking whether the job exists.
+Which of the three tests should fail? Then implement a read after the timeout
+and rerun the same tests. See [the callable guide](docs/WRAPPING_CALLABLES.md)
+for how to save a reduced regression.
+
+For a pull request, move the smallest useful synthetic example into the
+relevant test module. Include the operation and commit point, the expected
+business state, the observed violation code, and a safe implementation that
+satisfies the same contract. Explain why an existing test misses it. Leave out
+generated projects, raw bundles, real identifiers and customer data.
+
+The source for `init-domain` lives in [the template package](src/agent_effects/_domain_template).
+Edit the normal typed modules there. The generator copies `checks.py` as
+`test_effects.py` and substitutes the validated domain name. Run
+`tests/test_domain_generation.py` for path handling and
+`tests/test_domain_workflow.py` for the full failure, reduction and replay loop.

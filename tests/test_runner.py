@@ -109,3 +109,20 @@ def test_run_sync_outside_and_inside_event_loop() -> None:
             )
 
     asyncio.run(inside_loop())
+
+
+def test_contract_generator_is_not_consumed_when_recording_ids() -> None:
+    failing = PredicateContract(
+        name="target exists",
+        code="missing_effect",
+        message="Missing target",
+        predicate=lambda _: False,
+    )
+    result = TrialRunner().run_sync(
+        case=TestCase(id="generated-contracts"),
+        world_factory=RecordingWorld,
+        agent=CallableAgentAdapter[RecordingWorld]("no-op", lambda case, world: "done"),
+        contracts=iter([failing]),
+    )
+    assert result.contract_ids == (failing.name,)
+    assert result.signature == ("missing_effect",)

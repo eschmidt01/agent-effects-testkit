@@ -1,0 +1,81 @@
+name: LangGraph
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: langgraph-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compatibility:
+    name: Python ${{ matrix.python }} / LangGraph ${{ matrix.langgraph }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {python: "3.11", langgraph: "1.2.12"}
+          - {python: "3.12", langgraph: "locked"}
+          - {python: "3.13", langgraph: "1.2.25"}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked --extra dev --extra langgraph
+      - if: matrix.langgraph != 'locked'
+        run: uv pip install "langgraph==${{ matrix.langgraph }}"
+      - name: Require a real checkpointer and a consistent installation
+        run: |
+          uv pip check
+          uv run --no-sync python -c "from langgraph.checkpoint.memory import InMemorySaver; from importlib.metadata import version; print(version('langgraph')); InMemorySaver()"
+      - name: Run all tests, including integration coverage
+        run: uv run --no-sync pytest --cov=agent_effects --cov-report=term-missing
+      - run: uv run --no-sync mypy --strict src tests examples/langgraph
+
+  wheel:
+    name: Installed LangGraph wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.0.1
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Install only the public extra in a clean environment
+        run: |
+          uv build --wheel --out-dir /tmp/aet-wheel
+          uv venv /tmp/aet-integration
+          wheel=$(realpath /tmp/aet-wheel/*.whl)
+          uv pip install --python /tmp/aet-integration/bin/python "agent-effects-testkit[langgraph] @ file://$wheel"
+          uv pip check --python /tmp/aet-integration/bin/python
+      - name: Reduce, verify and reproduce the synthetic duplicate
+        working-directory: /tmp
+        run: |
+          source /tmp/aet-integration/bin/activate
+          status=0
+          agent-effects langgraph --report --output failures || status=$?
+          test "$status" -eq 1
+          bundles=(failures/*/)
+          test "${#bundles[@]}" -eq 1
+          bundle=${bundles[0]}
+          agent-effects bundle verify "$bundle"
+          agent-effects reproduce --dry-run "$bundle"
+          agent-effects reproduce "$bundle"
+          grep -q 'Observed 2 refunds' failures/*-report.html
+          agent-effects langgraph --agent idempotent --from-bundle "$bundle"
+          agent-effects langgraph --agent reconcile --from-bundle "$bundle"

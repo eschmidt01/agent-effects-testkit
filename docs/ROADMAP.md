@@ -28,19 +28,30 @@ the failure, and create a domain contract in under two hours.
 state, the commit/fault timeline, and the reduced regression case without
 reading raw bundle JSON.
 
-## Milestone C — one framework proof (`0.2.0a1`, proposed)
+## Test an application callable (AE-202, implemented in source)
 
-- one optional LangGraph integration;
-- deterministic checkpoint and resumption scenario;
-- stable-idempotency and reconciliation variants; and
-- no external model, API key, or LangGraph Cloud dependency.
+The [domain scaffold](WRAPPING_CALLABLES.md) gives developers editable tests
+for a local SQL transaction, three execution scenarios and automatic replay of
+reviewed JSON regressions. The acceptance suite changes a retry key, checks
+that 16 requests reduce to one and reruns the saved failure after the fix.
 
-**Exit condition:** the optional integration reproduces the same semantic lost-
-ack failure through framework-neutral traces and bundles, with no framework
-dependency in core.
+The open adoption question is whether an engineer outside the project can
+replace the sample tool with their own, then keep the regression in CI.
+Track setup time, the first missed defect and any state-reset friction through
+[voluntary feedback](ALPHA_FEEDBACK.md). Internal examples do not satisfy
+the external gates.
 
-Additional frameworks remain evidence-gated rather than bundled into this
-milestone.
+## Milestone C — LangGraph checkpoint recovery (AE-101, implemented in source)
+
+The [optional integration](LANGGRAPH.md) reproduces a duplicate refund on
+a failed-node resume, reduces the input and checks two repairs on the saved
+case. The application example tests committed SQLite rows. Core installation
+and bundle inspection stay independent of LangGraph.
+
+The next useful evidence is an external graph with a different provider and
+a retained regression. Track how much adapter code it takes and which recovery
+boundaries it needs. Concurrent redelivery and approval interrupts are separate
+scenarios. Further adapters depend on evidence from real applications.
 
 ## Milestone D — fault packs
 
@@ -57,7 +68,6 @@ cases rather than only synthetic imagination.
 ## Milestone E — ecosystem and usability
 
 - deeper local failure-report usability;
-- domain scaffold command;
 - additional contract helpers;
 - privacy-safe public counterexample corpus; and
 - adapters for living environments and common sandbox systems.

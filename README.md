@@ -1,44 +1,100 @@
 # Agent Effects
 
-## Test the world your AI agent leaves behind.
+[![CI](https://github.com/eschmidt01/agent-effects-testkit/actions/workflows/ci.yml/badge.svg)](https://github.com/eschmidt01/agent-effects-testkit/actions/workflows/ci.yml)
+[![LangGraph](https://github.com/eschmidt01/agent-effects-testkit/actions/workflows/langgraph.yml/badge.svg)](https://github.com/eschmidt01/agent-effects-testkit/actions/workflows/langgraph.yml)
+[![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%E2%80%933.13-3776AB.svg)](https://www.python.org/downloads/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**Your agent said “refund complete.” Agent Effects found two refunds.**
+**Your agent said “refund complete.” The provider recorded two refunds.**
 
-A refund commits. Its acknowledgement is lost. The agent retries. Two refunds
-exist. Agent Effects injects that exact commit-boundary failure, checks the final
-business state, and reduces the failure into a reproducible regression case.
+Agent Effects is a Python testkit for side effects that can happen twice.
+Inject a timeout before or after a test write, check the final state,
+and keep a smaller case that still fails the same way.
+
+[**Try the interactive demo**](https://eschmidt01.github.io/agent-effects-testkit/)
+· [Inspect a real test report](https://eschmidt01.github.io/agent-effects-testkit/reports/langgraph-replay.html)
+· [Test your graph](docs/LANGGRAPH.md)
+· [Test a Python callable](docs/WRAPPING_CALLABLES.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-lost-ack-dark.svg">
-  <img src="docs/assets/hero-lost-ack-light.svg" alt="Transaction diagram: a refund request durably commits, its acknowledgement is lost, the agent retries and creates a second refund; Agent Effects observes two instead of one and reduces the counterexample to one order and one fault.">
+  <img src="docs/assets/hero-lost-ack-light.svg" alt="A provider commits a refund and loses the reply. A retry creates a second refund. The reduced example retains the request and one fault.">
 </picture>
 
-Copy, paste, and see the failure:
+## Reproduce a duplicate after LangGraph recovery
+
+A [developer reproduced this failure](https://github.com/langchain-ai/langgraph/issues/9185)
+with a simulated payment provider. LangGraph saved the plan. The provider
+committed the payment. When the tool timed out, the failed node had to run
+again. Whether that creates another payment depends on the application.
+
+Run the refund version in a fresh Python 3.11–3.13 environment with Git.
+After installation it runs locally with no model, API key or service.
 
 ```bash
-python -m pip install \
-  "agent-effects-testkit @ git+https://github.com/eschmidt01/agent-effects-testkit@main"
-agent-effects demo --agent naive --report
-# expected 1 refund
-# observed 2 refunds
-# report: .agent-effects/failures/refund-lost-ack-…-report.html
+python -m pip install 'agent-effects-testkit[langgraph] @ git+https://github.com/eschmidt01/agent-effects-testkit@main'
+agent-effects langgraph --report
 ```
 
-Open the printed report path in any browser. The naive demo intentionally exits
-with status `1`; stable idempotency and reconciliation pass:
+| Recovery policy | Plan runs | Refund node runs | Ledger writes | Receipt | Verdict |
+| --- | ---: | ---: | ---: | --- | --- |
+| New key on retry | 1 | 2 | 2 | `re_002` | **FAIL** |
+| Stable key | 1 | 2 | 1 | `re_001` | PASS |
+| Reconcile with the ledger | 1 | 2 | 1 | `re_001` | PASS |
+
+**Exit 1 is expected.** All three graphs report success. The first breaks
+the one-refund contract. Open the printed HTML report to see the commits on
+either side of the timeout. The reduced case keeps **one of 16 payments**,
+its approval and the fault that caused the duplicate.
+
+### Prove the fix on that exact case
+
+Use the bundle directory printed above or, from a clone, the checked-in
+fixture below. All four commands should exit 0. The first reproduces the
+known failure. The next two check that each fix passes on the same input.
+The last moves the timeout to before the write, where even a naive retry is safe.
 
 ```bash
-agent-effects demo --agent idempotent
-agent-effects demo --agent reconcile
+bundle=tests/fixtures/failure_bundles/langgraph-replay
+agent-effects reproduce "$bundle"
+agent-effects langgraph --from-bundle "$bundle" --agent idempotent
+agent-effects langgraph --from-bundle "$bundle" --agent reconcile
+agent-effects langgraph --fault timeout_before --json
 ```
 
-**No API key. No model call. No hosted service.**
+For your own application, start with the [runnable SQLite outbox test](examples/langgraph/test_outbox.py).
+It catches duplicate shipping notices through an independent database read.
+The [LangGraph guide](docs/LANGGRAPH.md) explains how to pass your compiled
+graph and runtime context to `replay_after_fault`, mark the commit in your
+tool, and test a failed node on the latest checkpoint. The optional extra
+supports LangGraph 1.2.12 through 1.2.x.
 
-![Terminal demonstration of the naive refund policy committing twice after a lost acknowledgement, followed by generation of a local static failure report.](docs/assets/agent-effects-demo.gif)
+## Test a Python callable
 
-Agent Effects Testkit is the formal repository and Python distribution name. It
-is for applied-AI, reliability, and platform engineers whose agents create
-payments, messages, cases, infrastructure changes, or other durable effects.
+The core package runs independently of LangGraph. Install it with pytest
+in your application's test environment, then generate an editable test package.
+
+```bash
+python -m pip install pytest 'agent-effects-testkit @ git+https://github.com/eschmidt01/agent-effects-testkit@main'
+agent-effects init-domain invoice_effects --output tests
+python -m pytest -q tests/invoice_effects
+```
+
+The generated package tests a SQLite job queue. Replace the sample callable in
+`agent.py` or import your own in `scenario.py`. The callable receives a request,
+a payload and an isolated tool. It needs no Agent Effects imports.
+
+| Try this | What pytest should show |
+| --- | --- |
+| Run the generated tests | Three passes covering normal execution, timeout before commit and lost acknowledgement |
+| Change only the retry to use `key + "-retry"` | One failure. The database contains two jobs for one request. |
+| Copy the reviewed `minimized-case.json` into `regressions/lost_ack.json` | A fourth test reproduces the failure with one request, down from 16 |
+| Restore the stable key | All four tests pass |
+
+[Connect an existing callable and keep a regression](docs/WRAPPING_CALLABLES.md).
+Use a package name distinct from
+your application modules. Generated tests can execute the callable repeatedly,
+so use isolated test resources and synthetic data.
 
 ## What the report shows
 
@@ -57,22 +113,17 @@ generation verifies the bundle and executes no reproducer code.
 [View the synthetic lost-ack report](https://eschmidt01.github.io/agent-effects-testkit/reports/refund-lost-ack.html)
 or read the [report guide](docs/REPORTS.md).
 
-## Where it fits
+<details>
+<summary>Watch the framework-free refund demo</summary>
 
-These categories answer different questions and can be used together. The
-distinctions describe testing methods, not claims about specific vendors.
+![Terminal demonstration of a naive retry committing twice after a lost acknowledgement and generating a local report.](docs/assets/agent-effects-demo.gif)
 
-| Category | Primary question | Typical evidence | What it does not establish alone |
-| --- | --- | --- | --- |
-| Response evaluation | Was the answer relevant, correct, or well formed? | Text, structured output, scores | Whether a durable side effect committed once |
-| Trace inspection | What calls, spans, and decisions occurred? | Events, spans, tool inputs/results | Whether the final business state satisfies an invariant |
-| Transport fault injection | Does the system tolerate latency, disconnects, and HTTP failures? | Network behavior, retries, status codes | Whether a timeout happened before or after a business commit |
-| Final-state transaction testing | What world did the agent leave behind after an ambiguous commit? | Initial/final snapshots, commit markers, deterministic contracts | General response quality or production runtime enforcement |
+Run `agent-effects demo --agent naive --report`, then compare with
+`agent-effects demo --agent idempotent` and `agent-effects demo --agent reconcile`.
 
-Agent Effects focuses on the last row while exporting the trace and fault data
-needed to connect it to the others.
+</details>
 
-## Public API
+## Test an existing world
 
 ```python
 from agent_effects.examples.refund import (
@@ -112,9 +163,7 @@ That distinction matters:
 
 ## Install and start a project
 
-Python 3.11–3.13 is supported. Until `0.1.0a2` is tagged, install from `main` as
-shown above or use a source checkout. The existing `0.1.0a1` GitHub prerelease
-does not include the visual report command.
+For a standalone refund exercise, install the core package and pytest as above.
 
 ```bash
 agent-effects init ./my-agent-tests
@@ -154,57 +203,29 @@ internal consistency; they do not authenticate the author or provenance.
 
 ## Scope and status
 
-[![CI](https://github.com/eschmidt01/agent-effects-testkit/actions/workflows/ci.yml/badge.svg)](https://github.com/eschmidt01/agent-effects-testkit/actions/workflows/ci.yml)
-[![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%E2%80%933.13-3776AB.svg)](https://www.python.org/downloads/)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version: 0.1.0a2](https://img.shields.io/badge/version-0.1.0a2-orange.svg)](CHANGELOG.md)
+Agent Effects Testkit is an experimental alpha for pre-production testing.
+Examples on this branch use the source install above. The original
+`0.1.0a1` prerelease predates the LangGraph integration, reports and domain scaffold.
 
-`0.1.0a2` is an experimental public alpha for deterministic pre-production
-testing of AI-agent side effects. It is not production-ready, company-ready, or
-a formal safety proof.
+The testkit checks provider state and recorded commit boundaries. A response
+score or transport timeout alone cannot tell you whether money moved. Your
+application owns authorization, idempotency, transaction handling and sandboxing.
+The local LangGraph adapter covers one failed node on a fresh test thread.
+It makes no guarantee about concurrent delivery or production restarts.
 
-The current alpha provides:
+Independent external onboarding remains an open adoption question. See
+the [roadmap](docs/ROADMAP.md) and [research limitations](docs/RESEARCH_VALIDATION.md).
 
-- explicit `timeout_before` and `timeout_after_commit` fault injection;
-- deterministic state and trace contracts;
-- sync/async callable adapters and pytest integration;
-- validity- and same-signature-preserving hierarchical reduction;
-- integrity-checked, portable failure bundles and static HTML reports; and
-- API-key-free starter and lost-ack demos.
+## Contribute a failure you can reproduce
 
-It does not provide:
+A useful first contribution is a small synthetic case where a plausible
+recovery policy passes ordinary tests and leaves the wrong state under a
+fault. Show the failing policy and a safe one under the same contract.
+[Start with the contributor walkthrough](CONTRIBUTING.md) or
+[pick a bounded issue](docs/COMMUNITY_ISSUES.md). Coding agents should read
+[`AGENTS.md`](AGENTS.md) and [`TASKS.md`](TASKS.md).
 
-- agent orchestration, model routing, or prompt scoring;
-- a hosted dashboard, telemetry, or model judge;
-- production idempotency, authorization, or transaction enforcement;
-- a sandbox for installed reproducer code; or
-- framework integrations yet, including LangGraph.
-
-Independent external onboarding remains the strongest open adoption gate. See
-the [roadmap](docs/ROADMAP.md), [research limitations](docs/RESEARCH_VALIDATION.md),
-and [validation record](VALIDATION_REPORT.md).
-
-## Architecture at a glance
-
-```text
-valid initial world + actor + goal + commit-aware fault
-                         ↓
-              run the existing agent
-                         ↓
-        snapshot final world + portable trace
-                         ↓
-             deterministic contracts
-                         ↓
-      same-signature reduced bundle + HTML report
-```
-
-Core source remains framework-neutral under `src/agent_effects/`; the refund
-domain in `src/agent_effects/examples/refund.py` is the executable reference
-specification. Contributors and coding agents should start with
-[`CONTRIBUTING.md`](CONTRIBUTING.md), [`AGENTS.md`](AGENTS.md), and
-[`TASKS.md`](TASKS.md).
-
-## Security, privacy, and contribution
+## Security and privacy
 
 Bundles and reports can contain world state, tool arguments, and identifiers.
 Core performs no automatic redaction in this alpha; adapters own redaction and

@@ -83,7 +83,12 @@ regeneration message.
 
 ## Reproduction
 
-Run:
+Without a registered reproducer, use the originating test adapter. With
+[generated domain tests](WRAPPING_CALLABLES.md), review `minimized-case.json`,
+copy it into the package's `regressions/` directory and run pytest. Bundles
+and reports without a reproducer ID include this guidance.
+
+For a bundle with a registered reproducer, run these commands.
 
 ```bash
 agent-effects reproduce ./failure-bundle

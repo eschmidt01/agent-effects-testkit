@@ -11,6 +11,8 @@ from typer.testing import CliRunner
 from agent_effects.cli import app
 from agent_effects.scaffolding import ScaffoldError, _target_path, generate_project
 
+pytestmark = pytest.mark.usefixtures("checkout_on_path")
+
 runner = CliRunner()
 
 
@@ -98,3 +100,17 @@ def test_lost_ack_template_fails_then_passes_with_stable_idempotency(
     passing = _pytest(project)
     assert passing.returncode == 0, passing.stdout + passing.stderr
     assert "1 passed" in passing.stdout
+
+
+def test_starter_rejects_success_when_only_an_unrelated_effect_exists(tmp_path: Path) -> None:
+    project = tmp_path / "starter"
+    generate_project(project)
+    (project / "agent.py").write_text(
+        "async def run_agent(case, world):\n"
+        "    world.state['effects'] = [{'business_key': 'order-999'}]\n"
+        "    return 'success'\n",
+        encoding="utf-8",
+    )
+    result = _pytest(project)
+    assert result.returncode == 1
+    assert "effect_cardinality_exactly_one" in result.stdout

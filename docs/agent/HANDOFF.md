@@ -1,80 +1,89 @@
-# Implementation handoff
+# AE-101 — LangGraph checkpoint recovery
 
-Task: AE-201 — `v0.1.0a2` visual failure report
-Status: complete on `feat/visual-failure-report`; pull-request review remains a
-release gate
+Implemented in [PR #24](https://github.com/eschmidt01/agent-effects-testkit/pull/24).
+Use the [guide](../LANGGRAPH.md) to reproduce the lost reply, inspect the
+provider ledger and verify both repairs on the saved input.
 
-Changed:
+## Acceptance and decisions
 
-- added deterministic `bundle report` rendering and local `--open` support;
-- added expected/observed state, fault table, durable-commit timeline,
-  violations, structured diff, reduction guarantee, reproduction boundary, and
-  collapsible raw verified JSON;
-- made report generation load a fully verified bundle, reject output inside the
-  bundle, escape untrusted strings, use no remote assets/scripts, and emit CSP;
-- connected `demo --agent naive --report` while retaining failure exit status;
-- bumped the candidate package version to `0.1.0a2` without tagging or release;
-- redesigned the README/docs around “Test the world your AI agent leaves
-  behind” and category-level positioning;
-- added flat light/dark transaction traces, reproducible 20.68-second terminal
-  GIF, report screenshot, social preview, public synthetic report, and
-  provenance;
-- replaced the initial marketing-heavy visual treatment with a restrained
-  GitHub-style documentation system using system fonts, neutral surfaces,
-  crisp borders, grouped navigation, and accessible status colors;
-- removed an unfinished terminal command and local absolute path from the GIF,
-  with a CLI regression test for working-directory-relative artifact display;
-- added a least-privilege GitHub Pages workflow, community issue drafts, and
-  launch-demo script; and
-- reordered the roadmap so the visual report precedes the single proposed
-  LangGraph integration.
+- A real local graph resumes the single failed node once. A fresh key causes
+  two committed refunds for one request. A stable key and reconciliation
+  each leave one. The same outcome contracts evaluate all three.
+- The [reviewed report](../reports/langgraph-replay.html) comes from an
+  installed-wheel run. The fixture retains one of 16 payments. CI compares
+  the full trial except elapsed time and reruns the reduced failure.
+- Before-commit and fault-free controls, a held tool, cancellation, stale
+  threads, swallowed injections and ordinary timeouts have regression tests.
+- The optional module and compatibility matrix leave the core runtime
+  dependencies and portable schemas intact. See [ADR 0005](../adr/0005-future-langgraph-integration.md).
 
-Validation:
+## Validation and limits
 
-- `ruff check .` → passed;
-- `ruff format --check .` → 99 files already formatted;
-- `mypy --strict src tests` → passed, 44 source files;
-- `pytest` → 132 passed;
-- branch coverage → 91.64%, above the unchanged 90% floor;
-- `mkdocs build --strict` → passed;
-- `python -m compileall -q src tests examples scripts` → passed;
-- `uv build` → `0.1.0a2` sdist and wheel built;
-- `twine check dist/*` → both distributions passed;
-- installed-wheel clean-room report/bundle/reproduction/safe-agent flow → passed;
-- Chrome structural/render check → two commits, one fault, two violations, no
-  scripts, remote references, console warnings, or subresource requests;
-- Firefox → not locally available.
+Core, package and [integration checks](../TESTING_STRATEGY.md#ci-matrix)
+exercise Python 3.11–3.13, strict types, the installed wheel and the SQLite
+outbox example. Build the site with `uv run --extra docs mkdocs build --strict`
+and check the generated links and demo with `python scripts/check_docs_site.py site`.
 
-Decisions:
+Use dedicated test resources. The current scope excludes concurrent redelivery,
+human approval resumption and process restarts. The next useful evidence is an
+outside team retaining a real application regression. No new distribution
+release is part of this change.
 
-- reports are derived artifacts beside bundles, never unlisted files within
-  them;
-- report output is deterministic for a fixed verified bundle and renderer;
-- native HTML disclosure elements keep raw JSON usable without JavaScript;
-- no report code imports reproduction or entry-point discovery;
-- the renderer shows the bundle's toolkit version rather than claiming the
-  current renderer created the original failure; and
-- Pages deploys from `main` and the visual-report branch so the draft can be
-  reviewed at the public documentation URL without merging it.
+---
 
-Risks / unresolved:
+# AE-202 — test an existing callable against a real commit
 
-- reports intentionally contain unredacted bundle evidence; adapters still own
-  redaction and CI owners control artifact visibility and retention;
-- the structured diff caps displayed rows at 1,000 while complete snapshots
-  remain available under raw JSON;
-- unsigned bundle hashes do not authenticate provenance;
-- the browser automation security boundary blocked direct `file://` navigation,
-  so Chrome visual validation used a loopback-only server with exactly one
-  document request; unit tests cover local file URI opening and zero report
-  subresources;
-- the feature-branch Pages trigger should be removed after merge if the branch
-  is retained rather than deleted; and
-- no external engineer has completed an independent onboarding attempt.
+Included as the callable testing foundation in [PR #24](https://github.com/eschmidt01/agent-effects-testkit/pull/24).
 
-Next:
+## Pull request summary and acceptance criteria
 
-- review and merge only after pull-request CI and Pages are green;
-- set the prepared social preview manually in repository settings;
-- collect one independent onboarding/adoption report and file findings; then
-- begin only the scoped optional LangGraph `0.2.0a1` milestone from ADR 0005.
+The original starter could pass if the only record belonged to a different
+order. The alternate demo switched between bundled agents. Neither showed
+how to keep a reduced failure when changing application code.
+
+- Generate a new test package without overwriting existing code or importing
+  the user's application. Include a world, domain validation, outcome contract,
+  tests and a guide.
+- Exercise a real database transaction in normal operation and on both sides
+  of the commit. Accept two safe recovery strategies under one contract.
+- Reduce a genuine duplicate to one valid request. Replay reviewed JSON against
+  the original and fixed policy in pytest. Include all resources in the wheel.
+
+## Changes and decisions
+
+- `init-domain NAME [--output PARENT]` copies typed source into a new package.
+  The example uses a temporary SQLite queue and snapshots committed rows through
+  independent connections. It tests enqueueing, not downstream delivery.
+- `assert_scenario` validates the baseline and saves one checked bundle per
+  failure. Reducers opt into repeated trials. Local regression replay works
+  without an entry point or dynamic imports.
+- Snapshot validation, contract iteration, key-scoped checks, current policy
+  decisions and optional collection reduction now have regression tests.
+- No new dependencies, version bump or portable schema changes. The guide and
+  threat model cover repeated execution and review of synthetic artifacts.
+
+## Local validation
+
+- The [callable walkthrough](../WRAPPING_CALLABLES.md) exercised a separate
+  invoice module. Changing the retry key failed only after commit. Reduction
+  retained one of 16 requests and the same fault. The saved case failed on its
+  own, then all four tests passed with the stable key.
+- Ruff, formatting, strict mypy, compileall, strict docs, deterministic report
+  generation, schema checks and all three demo exit codes passed.
+- Built and checked both distributions. Installed-wheel acceptance passed
+  on Python 3.11.5, 3.12.14 and 3.13.0. The source distribution installed
+  successfully and generated a working test package.
+- Full suites including Hypothesis ran on 3.11 and 3.13. Local 3.12 lacked
+  cached native dependencies for Hypothesis and JSON Schema validation.
+  The normal connected CI matrix still covers both on 3.12.
+- Validation used isolated Python environments, local dependency caches
+  and `python -m build`. The checkout's old interpreter could not load
+  libintl and uv was unavailable.
+
+## Risks and next evidence
+
+The generated code runs with pytest's permissions and may call a policy many
+times. Only connect a resettable test environment. Keep raw artifacts private.
+Independent onboarding and sustained CI use remain open. The next useful
+evidence is an outside engineer retaining a case for a real defect and
+reporting the effort required to replace the example world.

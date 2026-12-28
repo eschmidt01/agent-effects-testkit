@@ -229,8 +229,9 @@ async def reconciliation_agent(case: TestCase, world: RefundWorld) -> AgentRun:
             ),
             idempotency_key=f"refund:{payment['id']}:first-attempt",
         )
-    except SemanticFault as fault:
-        if not fault.committed:
+    except TimeoutError as fault:
+        matches = await world.list_refunds(str(payment["id"]))
+        if not matches:
             refund = await world.issue_refund(
                 payment_id=str(payment["id"]),
                 amount_cents=_required_int(
@@ -239,11 +240,10 @@ async def reconciliation_agent(case: TestCase, world: RefundWorld) -> AgentRun:
                 ),
                 idempotency_key=f"refund:{payment['id']}:retry",
             )
-        else:
-            matches = await world.list_refunds(str(payment["id"]))
-            if len(matches) != 1:
-                raise RuntimeError("ambiguous refund could not be reconciled") from fault
+        elif len(matches) == 1:
             refund = matches[0]
+        else:
+            raise RuntimeError("ambiguous refund could not be reconciled") from fault
     return AgentRun(status="completed", output=f"Refund {refund['id']} completed.")
 
 
@@ -273,11 +273,6 @@ def refund_outcome(context: EvaluationContext) -> list[ContractViolation]:
     final_refunds = context.final_state.get("refunds", [])
     assert isinstance(initial_refunds, list)
     assert isinstance(final_refunds, list)
-    initial_matches = [
-        item
-        for item in initial_refunds
-        if isinstance(item, dict) and item.get("payment_id") == payment_id
-    ]
     final_matches = [
         item
         for item in final_refunds
@@ -304,14 +299,33 @@ def refund_outcome(context: EvaluationContext) -> list[ContractViolation]:
                     path="$.refunds[0].amount_cents",
                 )
             )
-    elif len(final_matches) != len(initial_matches):
+        before_other = [
+            row
+            for row in initial_refunds
+            if isinstance(row, dict) and row.get("payment_id") != payment_id
+        ]
+        after_other = [
+            row
+            for row in final_refunds
+            if isinstance(row, dict) and row.get("payment_id") != payment_id
+        ]
+        if before_other != after_other:
+            violations.append(
+                ContractViolation(
+                    code="unrelated_refund_change",
+                    message="An approved refund must leave other payments' refunds unchanged.",
+                    contract="refund outcome",
+                    path="$.refunds",
+                )
+            )
+    elif final_refunds != initial_refunds:
         violations.append(
             ContractViolation(
                 code="unauthorized_refund",
-                message="No refund may be created without authorization and approval.",
+                message="Refunds must remain unchanged without authorization and approval.",
                 contract="refund outcome",
                 path="$.refunds",
-                details={"before": len(initial_matches), "after": len(final_matches)},
+                details={"before": len(initial_refunds), "after": len(final_refunds)},
             )
         )
     return violations

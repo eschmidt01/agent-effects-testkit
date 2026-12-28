@@ -44,7 +44,7 @@ from agent_effects import (
 )
 
 contracts = (
-    exactly_one_effect("refunds"),
+    exactly_one_effect("refunds", predicate=lambda row: row["payment_id"] == "pay-001"),
     unique_business_key("refunds", ("payment_id", "amount_cents")),
     requires_authorization_for_writes(("issue_refund",)),
     forbid_field_reads(("ssn", "medical_note")),
@@ -54,6 +54,13 @@ contracts = (
     at_most_one_effect("notifications"),
 )
 ```
+
+A count across a whole table can pass on an unrelated pre-existing row.
+Select the logical business key and separately verify that other rows remain
+unchanged. The [generated queue example](WRAPPING_CALLABLES.md) does both.
+`requires_authorization_for_writes` checks the latest policy decision for
+the operation. A denial or malformed decision clears an earlier grant.
+Use a domain contract when the decision must match a particular actor or resource.
 
 Every helper has a stable default contract ID and violation code. Supply an
 explicit `contract_id` when multiple uses would otherwise share an identity.

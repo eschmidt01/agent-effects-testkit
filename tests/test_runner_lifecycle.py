@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -115,6 +116,77 @@ def test_snapshot_failures_are_distinct(snapshot_number: int, stage: FailureStag
         assert result.initial_state == {"snapshot": 1}
         assert result.final_state is None
         assert "Final snapshot was unavailable" in result.contracts.violations[0].message
+
+
+@pytest.mark.parametrize("snapshot_number", [1, 2])
+@pytest.mark.parametrize(
+    "invalid",
+    [None, [], {1: "not a string key"}, {"rows": [object()]}, {"amount": float("nan")}],
+    ids=["none", "array", "non-string-key", "non-json-value", "non-finite-number"],
+)
+def test_invalid_snapshot_fails_at_capture_and_closes_once(
+    snapshot_number: int, invalid: object
+) -> None:
+    class InvalidSnapshotWorld(MatrixWorld):
+        async def snapshot(self) -> JsonObject:
+            snapshot = await super().snapshot()
+            if self.snapshot_count == snapshot_number:
+                # Model a misconfigured, untyped adapter.
+                return cast(JsonObject, invalid)
+            return snapshot
+
+    world = InvalidSnapshotWorld()
+    result = _run(lambda _case: world)
+
+    assert not result.passed
+    assert world.close_count == 1
+    assert result.primary_failure is not None
+    if snapshot_number == 1:
+        assert result.primary_failure.stage is FailureStage.INITIAL_SNAPSHOT
+        assert result.initial_state is None
+        assert result.agent_run is None
+        assert result.final_state == {"snapshot": 2}
+    else:
+        assert result.primary_failure.stage is FailureStage.FINAL_SNAPSHOT
+        assert result.initial_state == {"snapshot": 1}
+        assert result.agent_run is not None
+        assert result.final_state is None
+    assert result.signature == (f"runner_{result.primary_failure.stage.value}",)
+
+
+def test_live_nested_snapshots_are_isolated_from_writes_and_cleanup() -> None:
+    row: JsonObject = {"amount": 100}
+
+    class LiveWorld(MatrixWorld):
+        async def snapshot(self) -> JsonObject:
+            return {"payments": [row]}
+
+        async def close(self) -> None:
+            row.clear()
+            await super().close()
+
+    async def write(_case: TestCase, _world: LiveWorld) -> AgentRun:
+        row["amount"] = 200
+        return AgentRun(status="completed")
+
+    world = LiveWorld()
+    unchanged = PredicateContract(
+        name="read only",
+        code="unexpected_write",
+        message="Payments must not change.",
+        predicate=lambda context: context.initial_state == context.final_state,
+    )
+    result = _run(
+        lambda _case: world,
+        agent=CallableAgentAdapter("writer", write),
+        contracts=(unchanged,),
+    )
+
+    assert result.signature == ("unexpected_write",)
+    assert result.initial_state == {"payments": [{"amount": 100}]}
+    assert result.final_state == {"payments": [{"amount": 200}]}
+    assert world.close_count == 1
+    assert row == {}
 
 
 def test_agent_failure_remains_primary_when_cleanup_also_fails() -> None:

@@ -18,8 +18,11 @@ AgentFunction = Callable[
 ]
 
 
-@dataclass(frozen=True, slots=True)
+# Slotted frozen generics reject typing's __orig_class__ assignment on Python 3.11.
+@dataclass(frozen=True)
 class CallableAgentAdapter(Generic[WorldT]):
+    """Wrap a synchronous or asynchronous policy with a typed world dependency."""
+
     name: str
     function: AgentFunction[WorldT]
 

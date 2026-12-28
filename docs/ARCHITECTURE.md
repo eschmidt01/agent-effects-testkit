@@ -82,7 +82,18 @@ starts. `agent_effects.pytest_plugin` remains the explicit import location for
 - `CaseReducer`: propose simplified cases;
 - `WorldFactory`, `FailurePredicate`, and `CaseValidator` callables.
 
-A framework integration belongs behind these protocols and an optional extra.
+### Optional LangGraph adapter
+
+A [checkpoint recovery trial](LANGGRAPH.md) wraps the compiled graph in a
+`CallableAgentAdapter`. Two stores play different roles. The checkpointer
+tracks which node can run next. The world snapshots capture committed
+effects, including writes the graph never acknowledged. Both stores survive
+the resume and both start fresh for the next trial.
+
+The helper verifies recovery evidence. The same outcome contracts evaluate
+the ledger for every policy. A registered reproducer builds a fresh graph for
+the reduced case. No saver or framework object enters a portable model.
+See [ADR 0005](adr/0005-future-langgraph-integration.md).
 
 ### Semantic fault layer
 
@@ -104,8 +115,9 @@ all be valid commit boundaries. The testkit does not infer this from HTTP status
 
 ### World layer
 
-A world is an isolated test environment. The starter uses an in-memory refund
-world, but future adapters may target a database transaction, Docker Compose,
+A world is an isolated test environment. The refund example uses an in-memory
+world. The domain scaffold opens a new temporary SQLite database for every trial
+and snapshots it using separate connections. Other adapters may target Docker Compose,
 LocalStack, a service simulator, or an HTTP sandbox.
 
 World requirements:
@@ -163,8 +175,11 @@ ordered reducers. A candidate is evaluated only when:
 A candidate replaces the current case only when the caller's failure predicate
 still holds. The caller usually preserves the original violation signature.
 
-The greedy algorithm is intentionally small; delta debugging is the next major
-algorithmic task.
+The generated pytest package uses `assert_scenario` and `HierarchicalShrinker`.
+It validates the baseline before starting a trial, then rechecks the original
+typed failure signature and uses partition-based reduction on valid candidates.
+The list and mapping reducers skip paths removed by earlier reducers. Only the
+original failure and its reduction report are persisted, in a single bundle.
 
 ### Artifact layer
 

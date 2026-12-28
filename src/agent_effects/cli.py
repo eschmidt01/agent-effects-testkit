@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import platform
+import shlex
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -103,6 +104,29 @@ def init_project(
     )
 
 
+@app.command("init-domain")
+def init_domain(
+    name: Annotated[str, typer.Argument(help="New snake_case test package name, e.g. refunds")],
+    output: Annotated[
+        Path, typer.Option("--output", help="Parent directory for the new package")
+    ] = Path("."),
+) -> None:
+    """Create a standalone domain test package without running its code."""
+
+    from .scaffolding import ScaffoldError, generate_domain
+
+    try:
+        package = generate_domain(name, output=output)
+    except (ScaffoldError, OSError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+    path = str(package)
+    if path.startswith(("-", "@")):  # Keep pytest from parsing an option or argument file.
+        path = f"./{path}"
+    typer.echo(
+        f"Created {name} domain tests. Run them with\npython -m pytest -q {shlex.quote(path)}"
+    )
+
+
 @app.command("bundle-show")
 def bundle_show(
     path: Annotated[Path, typer.Argument(exists=True, readable=True)],
@@ -192,9 +216,8 @@ def bundle_report_command(
         report_path = write_bundle_report(bundle, destination)
     except (ValueError, OSError) as exc:
         raise typer.BadParameter(str(exc)) from exc
-    console.print(
-        f"[green]report[/]: {_display_path(report_path)} "
-        "(verified bundle; no reproducer code executed)"
+    typer.echo(
+        f"report: {_display_path(report_path)} (verified bundle, no reproducer code executed)"
     )
     if open_report:
         import webbrowser
@@ -378,6 +401,101 @@ def demo(
     except ValueError as exc:
         raise typer.BadParameter(str(exc)) from exc
     raise typer.Exit(exit_code)
+
+
+@app.command("langgraph")
+def langgraph_demo(
+    agent: Annotated[
+        str, typer.Option("--agent", help="all, naive, idempotent, or reconcile")
+    ] = "all",
+    fault: Annotated[
+        str | None,
+        typer.Option("--fault", help="none, timeout_before, or timeout_after_commit (default)"),
+    ] = None,
+    from_bundle: Annotated[
+        Path | None,
+        typer.Option(
+            "--from-bundle",
+            exists=True,
+            file_okay=False,
+            readable=True,
+            help="Test the selected policies on a verified LangGraph refund bundle's reduced case",
+        ),
+    ] = None,
+    output: Annotated[
+        Path, typer.Option("--output", file_okay=False, help="Directory for failure bundles")
+    ] = Path(".agent-effects/failures"),
+    report: Annotated[
+        bool, typer.Option("--report", help="Write an HTML report per failure")
+    ] = False,
+    json_output: Annotated[
+        bool, typer.Option("--json", help="Print a single JSON comparison")
+    ] = False,
+) -> None:
+    """Compare refund policies after LangGraph checkpoint recovery. Requires the langgraph extra."""
+    from dataclasses import asdict
+
+    from .integrations.langgraph import ReplayError, require_langgraph
+    from .integrations.langgraph.demo import POLICIES, run_demo, select_case
+
+    if agent != "all" and agent not in POLICIES:
+        raise typer.BadParameter("--agent must be all, naive, idempotent, or reconcile")
+    policies = POLICIES if agent == "all" else (agent,)
+    try:
+        case = select_case(fault, from_bundle, output)
+        fault = case.faults[0].mode.value if case.faults else "none"
+        require_langgraph()
+        rows = asyncio.run(run_demo(policies, case, output, report))
+    except (ReplayError, OSError, ValueError) as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+    passed = all(row.passed for row in rows)
+    if json_output:
+        payload = {"fault": fault, "passed": passed, "results": [asdict(row) for row in rows]}
+        typer.echo(json.dumps(payload, default=_display_path))
+    else:
+        from rich import box
+
+        def display(value: int | None) -> str:
+            return str(value) if value is not None else "—"
+
+        console.print(f"[bold]LangGraph checkpoint replay[/]  ·  {fault}")
+        if from_bundle:
+            unit = "payment" if rows[0].payments == 1 else "payments"
+            typer.echo(f"Saved case: {case.id} ({rows[0].payments} {unit})")
+        table = Table(box=box.SIMPLE_HEAD, padding=(0, 1))
+        table.add_column("Policy")
+        for column in ("Plan node", "Refund node", "Commits", "Refunds"):
+            table.add_column(column, justify="right")
+        table.add_column("Receipt")
+        table.add_column("Result")
+        for row in rows:
+            table.add_row(
+                row.agent,
+                display(row.plan_entries),
+                display(row.refund_entries),
+                display(row.commits),
+                display(row.refunds),
+                row.receipt_id or "—",
+                "[green]PASS[/]" if row.passed else "[bold red]FAIL[/]",
+            )
+        console.print(table)
+        for row in rows:
+            if row.error:
+                error = row.error
+                typer.echo(f"{row.agent}  {error['stage']}  {error['type']}  {error['message']}")
+            elif not row.passed:
+                if row.refunds is not None and "refund_cardinality" in row.signature:
+                    typer.echo(f"{row.agent}  Expected 1 refund, observed {row.refunds}.")
+                typer.echo(", ".join(row.signature))
+            if row.reduced_payments is not None:
+                unit = "payment" if row.reduced_payments == 1 else "payments"
+                typer.echo(f"Reduced {row.payments} payments to {row.reduced_payments} {unit}.")
+            if row.bundle:
+                typer.echo(f"bundle: {_display_path(row.bundle)}")
+            if row.report:
+                typer.echo(f"report: {_display_path(row.report)}")
+    raise typer.Exit(0 if passed else 1)
 
 
 @app.command("case-validate")

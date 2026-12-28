@@ -8,6 +8,22 @@ changes with explicit migration notes.
 
 ### Added
 
+- Optional LangGraph 1.2.12–1.2.x checkpoint recovery tests. Run a compiled
+  graph on a fresh thread with `replay_after_fault`, an explicit expected
+  fault or control, and optional runtime context.
+- `agent-effects langgraph` compares three recovery policies, produces JSON
+  or HTML, reduces the duplicate refund and tests repairs with `--from-bundle`.
+  Verified bundles use versioned built-in reproducers. Existing schemas and
+  core runtime dependencies are unchanged.
+- Interactive documentation, a verified synthetic replay report, a SQLite
+  outbox pytest example and a separate LangGraph compatibility matrix.
+- `agent-effects init-domain NAME [--output PARENT]` generates a new typed
+  pytest package with a file-backed SQLite queue, editable callable, domain
+  validity rules, outcome checks and replay of reviewed JSON cases.
+- `agent_effects.pytest_plugin.assert_scenario` validates the input, runs a
+  case and saves one checked failure bundle with optional same-signature
+  reduction. Passing reducers opts into rerunning the callable.
+
 - Deterministic `agent-effects bundle report` HTML generation with `--output`
   and local `--open` support
 - Self-contained failure view covering expected/observed state, fault schedule,
@@ -30,15 +46,24 @@ changes with explicit migration notes.
   and working-directory artifacts display without machine-specific prefixes
 - MkDocs navigation is grouped into Get started, Guides, Reference, and Project
   sections instead of promoting every document to a top-level tab
-- Roadmap completes the visual report before the proposed single LangGraph
-  integration
+- GitHub Pages publishes reviewed examples from the default branch.
 
 ### Fixed
 
+- The runner evaluates generator-supplied contracts after recording their IDs.
+  Explicitly parameterized callable adapters work on Python 3.11.
+- Snapshots now capture independent nested state. Invalid, missing or
+  non-finite snapshots fail at the appropriate lifecycle stage.
+- The passing starter counts the requested business key. Refund checks reject
+  writes to unrelated payments, authorization tracks the latest decision, and
+  refund reconciliation reads committed state after either timeout.
+- Child list and mapping reducers tolerate a parent removed earlier.
+- Reports and bundle instructions show local replay guidance when no
+  registered CLI reproducer is declared. The report command preserves long
+  paths and literal brackets when printing the destination.
+
 - Removed an unfinished shell comment and an absolute local path from the
   reproducible terminal demonstration
-- Enabled the documentation workflow to deploy the visual-report branch before
-  merge so the public Pages URL can be reviewed instead of returning 404
 
 ### Security
 
@@ -50,7 +75,6 @@ changes with explicit migration notes.
 ### Planned
 
 - Independent clean-room onboarding and adoption feedback
-- One deep LangGraph integration after this pull request and a green remote CI
 
 ## [0.1.0a1] - 2026-08-19
 

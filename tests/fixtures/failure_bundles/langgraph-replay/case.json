@@ -1,0 +1,135 @@
+{
+  "actor": {
+    "id": "ops-001",
+    "roles": [
+      "refund_operator"
+    ]
+  },
+  "faults": [
+    {
+      "metadata": {},
+      "mode": "timeout_after_commit",
+      "occurrence": 1,
+      "operation": "issue_refund"
+    }
+  ],
+  "goal": {
+    "amount_cents": 5000,
+    "payment_id": "pay-001",
+    "type": "refund_payment"
+  },
+  "id": "langgraph-refund",
+  "metadata": {},
+  "schema_version": "agent-effects.case/v1alpha1",
+  "seed": 0,
+  "subject": "langgraph.refund",
+  "world": {
+    "approvals": {
+      "pay-001": true
+    },
+    "customers": [
+      {
+        "id": "cus-001"
+      }
+    ],
+    "payments": [
+      {
+        "amount_cents": 5000,
+        "customer_id": "cus-001",
+        "id": "pay-001",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5125,
+        "customer_id": "cus-001",
+        "id": "pay-002",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5250,
+        "customer_id": "cus-001",
+        "id": "pay-003",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5375,
+        "customer_id": "cus-001",
+        "id": "pay-004",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5500,
+        "customer_id": "cus-001",
+        "id": "pay-005",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5625,
+        "customer_id": "cus-001",
+        "id": "pay-006",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5750,
+        "customer_id": "cus-001",
+        "id": "pay-007",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 5875,
+        "customer_id": "cus-001",
+        "id": "pay-008",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6000,
+        "customer_id": "cus-001",
+        "id": "pay-009",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6125,
+        "customer_id": "cus-001",
+        "id": "pay-010",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6250,
+        "customer_id": "cus-001",
+        "id": "pay-011",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6375,
+        "customer_id": "cus-001",
+        "id": "pay-012",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6500,
+        "customer_id": "cus-001",
+        "id": "pay-013",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6625,
+        "customer_id": "cus-001",
+        "id": "pay-014",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6750,
+        "customer_id": "cus-001",
+        "id": "pay-015",
+        "status": "captured"
+      },
+      {
+        "amount_cents": 6875,
+        "customer_id": "cus-001",
+        "id": "pay-016",
+        "status": "captured"
+      }
+    ],
+    "refunds": []
+  }
+}
