@@ -37,11 +37,12 @@ changes with explicit migration notes.
 
 ### Changed
 
-- Public message now leads with “Agent Effects — Test the world your AI agent
-  leaves behind,” while retaining Agent Effects Testkit as the formal package
-- Documentation, transaction diagrams, social preview, and failure report now
-  use a restrained GitHub-style visual system with system fonts, neutral
-  surfaces, crisp borders, and accessible light/dark palettes
+- The README and documentation share a logo and a recovery example that
+  pairs each retry with the provider ledger. The site check validates
+  internal links, anchors and the displayed ledger against the fixture.
+- Local and CI validation share Make targets for core, LangGraph and docs.
+  Coverage reports enforce a 90% combined statement and branch threshold
+  for each test suite, with the branch-only rate available in the XML.
 - The terminal demonstration now ends on a verified bundle and report path,
   and working-directory artifacts display without machine-specific prefixes
 - MkDocs navigation is grouped into Get started, Guides, Reference, and Project
@@ -49,6 +50,15 @@ changes with explicit migration notes.
 - GitHub Pages publishes reviewed examples from the default branch.
 
 ### Fixed
+
+- A factory or agent changing nested input can no longer rewrite the case
+  used for outcome checks or the saved failure.
+- Portable models reject nonfinite numbers in nested Python and JSON input.
+- Refund reconciliation and the outcome check require a successful receipt
+  for the approved amount.
+- Missing and null keys no longer count as links. Missing effects and refunds
+  have separate codes from duplicates, preserving the failure during
+  reduction. See the [replay notes](docs/FAILURE_SIGNATURES.md#updating-regressions).
 
 - Long event metadata wraps in standalone reports on narrow screens.
 - The runner evaluates generator-supplied contracts after recording their IDs.
@@ -109,7 +119,7 @@ changes with explicit migration notes.
 - Failure bundles now contain independent snapshots, faults, trace, violations,
   reproduction instructions, and SHA-256 metadata; early hashless bundles must
   be regenerated for strict verification
-- Core coverage floor raised from 85% to 90%
+- Core combined coverage floor raised from 85% to 90%
 - New manifests carry an authoritative full SHA-256 content digest and typed
   signature while retaining old `v1alpha1` bundle loading compatibility
 - Bundle verification language now states the unsigned-hash boundary precisely;

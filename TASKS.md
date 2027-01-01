@@ -119,6 +119,17 @@ without claiming remote-CI or release success.
 - [x] The passing commit is tagged `v0.1.0a1` and published as an authorized
   GitHub prerelease.
 
+### AE-009: Protect trial evidence and make validation reproducible
+
+- [x] Keep adapter input separate from the case used by the contracts.
+- [x] Distinguish missing and duplicate effects during reduction.
+- [x] Require a confirmed refund for the expected amount.
+- [x] Reject absent or null record links and nonfinite portable numbers.
+- [x] Cover all five review cases with repository regression tests.
+- [x] Use shared Make targets for the CI suites and document the coverage metric.
+- [x] Refresh the README and docs, check both themes and verify the example
+  ledger against the saved failure.
+
 ## P1 — real framework adoption
 
 ### AE-101: LangGraph integration example

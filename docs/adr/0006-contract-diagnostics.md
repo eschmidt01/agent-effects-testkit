@@ -17,8 +17,10 @@ Use `effect_missing` for zero matches and keep
 `refund_missing` for zero and keeps `refund_cardinality` for excess refunds.
 Two different amounts on the same payment can violate cardinality without
 triggering the separate business uniqueness contract. Each outcome contract
-therefore distinguishes missing effects from excess effects. The shrinker still compares contract IDs, violation codes and
-multiplicities. Including every observed count in the signature would prevent
+therefore distinguishes missing effects from excess effects.
+
+The shrinker still compares contract IDs, violation codes and multiplicities.
+Including every observed count in the signature would prevent
 a useful reduction from ten duplicate writes to two.
 
 A row with an absent or null key cannot establish a relationship. A failed
