@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from enum import StrEnum
 from pathlib import PurePosixPath
-from typing import Any, ClassVar, Literal, TypeAlias
+from typing import Annotated, Any, ClassVar, Literal, TypeAlias
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     ConfigDict,
     Field,
     PositiveInt,
+    TypeAdapter,
+    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -20,11 +23,25 @@ from pydantic import JsonValue as PydanticJsonValue
 # recursion problems that anonymous recursive aliases trigger during schema
 # generation while keeping every portable artifact JSON-only.
 JsonValue: TypeAlias = PydanticJsonValue
-JsonObject: TypeAlias = dict[str, PydanticJsonValue]
+_FINITE_OBJECT = TypeAdapter(dict[str, JsonValue], config=ConfigDict(allow_inf_nan=False))
+
+
+def _validate_decoded_numbers(
+    value: dict[str, JsonValue], info: ValidationInfo
+) -> dict[str, JsonValue]:
+    # JsonValue trusts the JSON decoder, which accepts NaN, Infinity and overflowing
+    # exponents. Apply the same finite-number check as for Python input.
+    if info.mode == "json":
+        return _FINITE_OBJECT.validate_python(value)
+    return value
+
+
+JsonObject: TypeAlias = Annotated[dict[str, JsonValue], AfterValidator(_validate_decoded_numbers)]
 
 
 class FrozenModel(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(
+        allow_inf_nan=False,
         frozen=True,
         extra="forbid",
     )

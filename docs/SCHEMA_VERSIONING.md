@@ -58,3 +58,15 @@ Schema files use sorted-key, UTF-8 JSON with a trailing newline. They contain no
 timestamps, local paths, usernames, or environment-specific values. Generated
 schemas are development and interoperability artifacts; the Python runtime never
 imports checked-in schema files.
+
+## Finite numbers in portable JSON
+
+All numeric values, including those nested in metadata or state, must be
+finite. Python's nonfinite floats, nonstandard JSON tokens such as `NaN`
+and numbers that overflow the decoder's float range now fail validation
+at ingestion. Use an explicit domain value for missing data. If a previous
+serializer converted a nonfinite value to `null`, regenerate the case
+from the original source. Its intended value cannot be inferred.
+
+This enforces the existing portable JSON requirement. The exported schemas
+and the encoding of valid finite numbers are unchanged.
