@@ -94,7 +94,7 @@ reproduce a deterministic side-effect failure without reading internals.
 
 - [x] Ruff check and format pass.
 - [x] Strict mypy passes without `type: ignore` in public core modules.
-- [x] Branch coverage is at least 90% for core modules.
+- [x] Core CI enforces at least 90% combined statement and branch coverage.
 - [x] Python 3.11, 3.12, and 3.13 pass in CI.
 - [x] `uv build` produces installable sdist and wheel artifacts.
 

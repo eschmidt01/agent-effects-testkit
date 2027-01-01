@@ -121,4 +121,6 @@ omit = [
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
+# The threshold applies to statements and branch destinations combined.
+precision = 2
 fail_under = 90

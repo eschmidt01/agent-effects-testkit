@@ -13,12 +13,13 @@ Thank you for helping make side-effecting agents safer to test.
 ## Setup
 
 ```bash
-uv sync --extra dev
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy --strict src tests
+uv sync --locked --extra dev
+uv run --no-sync make check
 ```
+
+This runs the core tests and the same lint, formatting, type, compilation
+and [coverage checks](docs/TESTING_STRATEGY.md#reading-coverage) as CI.
+For a quick test run, use `uv run --no-sync pytest`.
 
 A minimal offline test is:
 
@@ -35,8 +36,7 @@ suite from the repository root.
 
 ```bash
 uv sync --locked --extra dev --extra langgraph
-uv run --no-sync pytest -q tests/test_langgraph_*.py examples/langgraph
-uv run --no-sync mypy --strict src tests examples/langgraph
+uv run --no-sync make check-langgraph
 ```
 
 Include a clean control and a case that fails only after a committed write

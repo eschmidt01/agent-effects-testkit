@@ -20,11 +20,13 @@ pytest 9.1.1, MkDocs 1.6.1, Hypothesis 6.165.10, and Pydantic 2.13.4.
 | `ruff format --check .` | Passed; 91 files already formatted |
 | `mypy --strict src tests` | Passed; 41 source files checked |
 | `pytest` | Passed; 121 tests |
-| `pytest --cov=agent_effects --cov-report=term-missing` | Passed; 92.08% branch coverage |
+| `pytest --cov=agent_effects --cov-report=term-missing` | Passed with 92.08% combined statement and branch coverage |
 | `mkdocs build --strict` | Passed |
 | `python -m compileall -q src tests examples scripts` | Passed |
 
-The configured branch-coverage floor is 90%.
+The 90% threshold applied to the combined score. This historical run did
+not record a separate branch-only percentage here. See the [current coverage
+checks](docs/TESTING_STRATEGY.md#reading-coverage) to reproduce both metrics.
 
 ## Reduction benchmark
 
