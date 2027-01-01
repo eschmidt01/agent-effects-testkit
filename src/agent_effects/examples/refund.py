@@ -216,6 +216,7 @@ async def stable_idempotency_agent(case: TestCase, world: RefundWorld) -> AgentR
 
 
 async def reconciliation_agent(case: TestCase, world: RefundWorld) -> AgentRun:
+    """Reuse a single confirmed receipt or retry when the ledger shows no refund."""
     payment = await _preflight(case, world)
     if payment is None:
         return AgentRun(status="blocked", output="Refund blocked.")
@@ -240,7 +241,11 @@ async def reconciliation_agent(case: TestCase, world: RefundWorld) -> AgentRun:
                 ),
                 idempotency_key=f"refund:{payment['id']}:retry",
             )
-        elif len(matches) == 1:
+        elif (
+            len(matches) == 1
+            and matches[0].get("status") == "succeeded"
+            and matches[0].get("amount_cents") == case.goal["amount_cents"]
+        ):
             refund = matches[0]
         else:
             raise RuntimeError("ambiguous refund could not be reconciled") from fault
@@ -262,6 +267,7 @@ AGENTS: dict[str, CallableAgentAdapter[RefundWorld]] = {
 
 @contract("refund outcome")
 def refund_outcome(context: EvaluationContext) -> list[ContractViolation]:
+    """Check that the approved payment has one successful refund for the requested amount."""
     violations: list[ContractViolation] = []
     payment_id = str(context.case.goal["payment_id"])
     approvals = context.initial_state.get("approvals", {})
@@ -288,6 +294,15 @@ def refund_outcome(context: EvaluationContext) -> list[ContractViolation]:
                     contract="refund outcome",
                     path="$.refunds",
                     details={"expected": 1, "actual": len(final_matches)},
+                )
+            )
+        elif final_matches[0].get("status") != "succeeded":
+            violations.append(
+                ContractViolation(
+                    code="refund_status",
+                    message="The provider must confirm that the refund succeeded.",
+                    contract="refund outcome",
+                    path="$.refunds",
                 )
             )
         elif final_matches[0].get("amount_cents") != context.case.goal.get("amount_cents"):

@@ -7,9 +7,11 @@ import pytest
 from agent_effects import CallableAgentAdapter, TestCase
 from agent_effects.examples.refund import (
     AGENTS,
+    PAYMENT_ID,
     REFUND_CONTRACTS,
     RefundWorld,
     generated_refund_cases,
+    is_valid_refund_case,
     make_refund_case,
 )
 from agent_effects.models import FaultMode, JsonValue, TrialResult
@@ -140,3 +142,41 @@ def test_reconciliation_checks_committed_state_before_retrying() -> None:
     result = run("reconcile", fault_mode=FaultMode.TIMEOUT_BEFORE)
     assert result.passed
     assert any(event.operation == "list_refunds" for event in result.events)
+
+
+@pytest.mark.parametrize(
+    ("status", "amount", "violation"),
+    [
+        ("failed", 5_000, "refund_status"),
+        ("pending", 5_000, "refund_status"),
+        ("succeeded", 5, "refund_amount"),
+        ("succeeded", 5_000, None),
+    ],
+)
+def test_reconciliation_requires_a_successful_refund_for_the_approved_amount(
+    status: str, amount: int, violation: str | None
+) -> None:
+    case = make_refund_case(fault_mode=FaultMode.TIMEOUT_BEFORE)
+    case.world["refunds"] = [
+        {
+            "id": "re_001",
+            "payment_id": PAYMENT_ID,
+            "amount_cents": amount,
+            "status": status,
+            "idempotency_key": "old",
+        }
+    ]
+    assert is_valid_refund_case(case)
+    result = TrialRunner().run_sync(
+        case=case,
+        world_factory=RefundWorld,
+        agent=AGENTS["reconcile"],
+        contracts=REFUND_CONTRACTS,
+    )
+    assert refunds(result) == case.world["refunds"]
+    assert result.agent_run is not None
+    if violation is None:
+        assert result.passed and result.agent_run.status == "completed"
+    else:
+        assert not result.passed and result.agent_run.status == "error"
+        assert violation in result.signature
