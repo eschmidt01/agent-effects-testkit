@@ -5,6 +5,10 @@ repo_name: GitHub
 repo_url: https://github.com/eschmidt01/agent-effects-testkit
 edit_uri: edit/main/docs/
 
+# Keep internal planning and session notes out of the public search index.
+exclude_docs: |
+  agent/
+
 theme:
   name: material
   font: false

@@ -1,10 +1,6 @@
 ---
-description: Agent Effects project invariants
+description: Agent Effects repository guidance
 alwaysApply: true
 ---
 
-Read and follow `AGENTS.md`. Implement one acceptance-tested item from
-`TASKS.md` at a time. Preserve framework neutrality, deterministic contracts,
-commit-aware faults, strictly reducing valid shrink candidates, and local
-failure artifacts. Do not add a broad agent framework, hosted dependency, or
-LLM judge to core.
+Follow the shared instructions in [AGENTS.md](../../AGENTS.md).

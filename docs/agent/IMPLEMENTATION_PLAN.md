@@ -1,4 +1,7 @@
-# Coding-agent implementation plan
+# Original alpha implementation plan
+
+This document records the initial implementation sequence. See the
+[roadmap](../ROADMAP.md) for current priorities.
 
 ## Objective
 
