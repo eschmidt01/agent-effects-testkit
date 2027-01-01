@@ -61,5 +61,5 @@ body:
       options:
         - label: I removed secrets and personal/production data.
           required: true
-        - label: I searched existing issues and TASKS.md.
+        - label: I searched existing issues for a similar report.
           required: true

@@ -1,8 +1,8 @@
-# Agent-ready task backlog
+# Project backlog
 
-This backlog is ordered to turn the starter into a credible public alpha without
-losing the product wedge. A coding agent should take one unchecked task at a
-time and satisfy every acceptance criterion.
+The [roadmap](docs/ROADMAP.md) explains the priorities below. Task IDs
+connect planned work to issues and pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for setup, examples and review expectations.
 
 ## P0 — alpha hardening
 
