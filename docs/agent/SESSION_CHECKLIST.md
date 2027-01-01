@@ -3,7 +3,7 @@
 ## Start
 
 - [ ] Read `AGENTS.md` and relevant ADRs.
-- [ ] Select exactly one task from `TASKS.md`.
+- [ ] Confirm the requested change and any linked acceptance criteria.
 - [ ] Confirm dependencies and current tests.
 - [ ] Identify the product-boundary and security risks.
 

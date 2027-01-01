@@ -1,105 +1,92 @@
-# Contributing
+# Contributing to Agent Effects
 
-Thank you for helping make side-effecting agents safer to test.
+A good first contribution is a small example of a retry that appears to
+succeed but leaves the wrong state. A failing test, a clearer error message
+or a correction to the docs is welcome on its own.
 
-## Before opening code
+Search [existing issues](https://github.com/eschmidt01/agent-effects-testkit/issues)
+before opening a new one. For a substantial change to the API, schemas or
+project scope, discuss the design first. See [governance](GOVERNANCE.md)
+and the [architecture decisions](docs/adr/). Report vulnerabilities
+[privately](SECURITY.md).
 
-- Read `AGENTS.md`, `docs/PRODUCT_SPEC.md`, and the relevant ADR.
-- Search [existing issues](https://github.com/eschmidt01/agent-effects-testkit/issues)
-  and `TASKS.md`.
-- For substantial behavior or schema changes, open a design issue first.
-- Keep contributions within the narrow testing boundary.
+## Set up a checkout
 
-## Setup
+Install [uv](https://docs.astral.sh/uv/), Python 3.11–3.13 and Make. From
+the repository root, install the locked development dependencies and run
+the core checks.
 
 ```bash
 uv sync --locked --extra dev
 uv run --no-sync make check
 ```
 
-This runs the core tests and the same lint, formatting, type, compilation
-and [coverage checks](docs/TESTING_STRATEGY.md#reading-coverage) as CI.
-For a quick test run, use `uv run --no-sync pytest`.
+This runs lint, formatting checks, strict typing, tests, coverage and
+compilation. For a faster feedback loop, run a single test module with
+`uv run --no-sync pytest -q tests/test_refund_example.py`. The core suite
+runs offline after installation.
 
-A minimal offline test is:
+## Reproduce a retry bug
+
+With the development environment above, generate a package in a fresh
+temporary directory. These commands use a POSIX shell.
 
 ```bash
-PYTHONPATH=src pytest -q
-python -m compileall -q src tests examples scripts
+workdir=$(mktemp -d)
+uv run --no-sync agent-effects init-domain my_effects --output "$workdir"
+uv run --no-sync python -m pytest -q "$workdir/my_effects"
 ```
 
-## Working on LangGraph recovery
+All three tests should pass. In the generated `my_effects/agent.py`, change
+the second `enqueue` call to use `key + "-retry"` and run pytest again.
+Only the timeout after commit should fail. The worker returned success,
+but the database now holds two jobs for one request.
 
-Start with the [checkpoint guide](docs/LANGGRAPH.md) and
-[SQLite outbox test](examples/langgraph/test_outbox.py). Run the optional
-suite from the repository root.
+Review `minimized-case.json` in the printed bundle directory. Copy it to
+`$workdir/my_effects/regressions/lost_ack.json`, then restore the stable
+key and rerun pytest. All four tests should pass. The
+[callable guide](docs/WRAPPING_CALLABLES.md#keep-the-regression) explains
+how to keep a regression in your own project.
+
+If you are changing the generator, edit the
+[template](src/agent_effects/_domain_template) and run
+`tests/test_domain_generation.py` and `tests/test_domain_workflow.py`.
+
+## Check the affected areas
+
+Each `uv sync` below selects the extras for that check. Use the same
+[Make targets as CI](docs/TESTING_STRATEGY.md#local-commands).
 
 ```bash
+# LangGraph integration and SQLite outbox
 uv sync --locked --extra dev --extra langgraph
 uv run --no-sync make check-langgraph
+
+# Strict docs build and link checks
+uv sync --locked --extra dev --extra docs
+uv run --no-sync make check-docs
 ```
 
-Include a clean control and a case that fails only after a committed write
-loses its acknowledgement. Check the stored rows even when the graph returns
-success. Run the [local checks](docs/TESTING_STRATEGY.md#local-commands)
-before opening a PR. Keep examples synthetic and free of model calls.
+For [LangGraph changes](docs/LANGGRAPH.md), include a clean control and a
+case where the provider commits before the acknowledgement is lost. Check
+the stored rows independently of the response, as in the
+[SQLite outbox test](examples/langgraph/test_outbox.py). For lockfile
+changes, follow the [dependency update guide](SECURITY.md#dependency-updates).
 
-## Pull requests
+## Open a pull request
 
-[Open a pull request](https://github.com/eschmidt01/agent-effects-testkit/compare)
-only after the local checks pass. A pull request should:
+- Describe the problem, expected outcome and how to reproduce it. Link a
+  relevant issue if one exists. Include the commands you ran and their results.
+- Keep the change focused. Include a regression for a bug fix. For shrinker
+  changes, show the original and reduced inputs and explain why both are valid
+  and fail in the same way.
+- Keep contracts deterministic and allow different safe recovery paths. Keep
+  framework integrations optional and examples free of model calls.
+- Use synthetic data. Leave out secrets, customer identifiers, generated
+  projects and raw bundles. Credit public sources for incident examples.
+- Update the docs and changelog for public behavior changes. Explain security,
+  privacy and compatibility effects. Changes to `v1alpha1` schemas require
+  migration notes and round-trip tests.
 
-- solve one coherent problem;
-- include deterministic regression tests;
-- add property tests when input-space exploration matters;
-- preserve framework neutrality in core;
-- update docs and changelog for public behavior;
-- explain privacy, security, and compatibility consequences;
-- include before/after failure bundle examples for shrinker changes.
-
-## Design expectations
-
-- Contracts specify valid outcomes, not one exact trace.
-- Faults describe semantic timing at the business operation boundary.
-- Shrinkers only accept strictly smaller, domain-valid cases.
-- Portable artifacts contain JSON-compatible data and no secrets.
-- Optional framework integrations live behind extras and isolated modules.
-- Production incident-derived fixtures must be synthetic and source-attributed.
-
-## Commit messages
-
-Use an imperative summary under 72 characters where practical. Prefixes such as
-`feat:`, `fix:`, `docs:`, `test:`, and `refactor:` are welcome but not required.
-
-## Compatibility
-
-Changes to `v1alpha1` schemas require a migration note. Breaking public API
-changes during alpha are allowed only with tests and changelog documentation.
-
-## First contribution from a retry bug
-
-Reproduce the example from the checkout before changing the toolkit.
-
-```bash
-uv run pytest -q tests/test_domain_workflow.py
-uv run agent-effects init-domain my_effects --output /tmp/agent-effects-trial
-uv run python -m pytest -q /tmp/agent-effects-trial/my_effects
-```
-
-In the generated package, introduce a plausible mistake in the retry policy.
-Try returning success after a timeout without checking whether the job exists.
-Which of the three tests should fail? Then implement a read after the timeout
-and rerun the same tests. See [the callable guide](docs/WRAPPING_CALLABLES.md)
-for how to save a reduced regression.
-
-For a pull request, move the smallest useful synthetic example into the
-relevant test module. Include the operation and commit point, the expected
-business state, the observed violation code, and a safe implementation that
-satisfies the same contract. Explain why an existing test misses it. Leave out
-generated projects, raw bundles, real identifiers and customer data.
-
-The source for `init-domain` lives in [the template package](src/agent_effects/_domain_template).
-Edit the normal typed modules there. The generator copies `checks.py` as
-`test_effects.py` and substitutes the validated domain name. Run
-`tests/test_domain_generation.py` for path handling and
-`tests/test_domain_workflow.py` for the full failure, reduction and replay loop.
+Use short, imperative commit summaries. See the [roadmap](docs/ROADMAP.md)
+for current priorities and the [backlog](TASKS.md) for more ideas.
