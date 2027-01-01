@@ -22,9 +22,9 @@ def one_refund(context):
         if row["payment_id"] == context.case.goal["payment_id"]
     ]
     if not matches:
-        code, message = "missing_refund", "The payment has no refund."
+        code, message = "refund_missing", "The payment has no refund."
     elif len(matches) > 1:
-        code, message = "duplicate_refund", "The payment has multiple refunds."
+        code, message = "refund_cardinality", "The payment has multiple refunds."
     elif matches[0].get("status") != "succeeded":
         code, message = "refund_status", "The provider has not confirmed the refund."
     elif matches[0]["amount_cents"] != context.case.goal["amount_cents"]:

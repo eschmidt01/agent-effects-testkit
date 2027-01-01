@@ -13,8 +13,11 @@ matched that code and retained a misleading reproduction.
 ## Decision
 
 Use `effect_missing` for zero matches and keep
-`effect_cardinality_exactly_one` for excess matches. Contracts own this
-distinction. The shrinker still compares contract IDs, violation codes and
+`effect_cardinality_exactly_one` for excess matches. The refund example uses
+`refund_missing` for zero and keeps `refund_cardinality` for excess refunds.
+Two different amounts on the same payment can violate cardinality without
+triggering the separate business uniqueness contract. Each outcome contract
+therefore distinguishes missing effects from excess effects. The shrinker still compares contract IDs, violation codes and
 multiplicities. Including every observed count in the signature would prevent
 a useful reduction from ten duplicate writes to two.
 

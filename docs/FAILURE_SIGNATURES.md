@@ -28,8 +28,9 @@ and must apply the same exclusions.
 
 In the next alpha, `exactly_one_effect` emits `effect_missing` for zero
 matches. Excess matches retain `effect_cardinality_exactly_one`. The built-in
-refund outcome check can also report `refund_status` for an unconfirmed
-receipt. [ADR 0006](adr/0006-contract-diagnostics.md) explains why.
+refund outcome check uses `refund_missing` for zero refunds,
+`refund_cardinality` for multiple refunds and `refund_status` for an
+unconfirmed receipt. [ADR 0006](adr/0006-contract-diagnostics.md) explains why.
 
 An older bundle still verifies using its recorded violations. When a replay
 reports a different signature, inspect the original and reduced states before

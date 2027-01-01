@@ -289,7 +289,7 @@ def refund_outcome(context: EvaluationContext) -> list[ContractViolation]:
         if len(final_matches) != 1:
             violations.append(
                 ContractViolation(
-                    code="refund_cardinality",
+                    code="refund_cardinality" if final_matches else "refund_missing",
                     message="The workflow must leave exactly one refund for the payment.",
                     contract="refund outcome",
                     path="$.refunds",

@@ -180,3 +180,24 @@ def test_reconciliation_requires_a_successful_refund_for_the_approved_amount(
     else:
         assert not result.passed and result.agent_run.status == "error"
         assert violation in result.signature
+
+
+def test_missing_refund_cannot_reproduce_multiple_refunds_of_different_amounts() -> None:
+    def execute(amounts: tuple[int, ...]) -> TrialResult:
+        async def submit(_case: TestCase, world: RefundWorld) -> str:
+            for index, amount in enumerate(amounts):
+                await world.issue_refund(
+                    payment_id=PAYMENT_ID, amount_cents=amount, idempotency_key=f"part-{index}"
+                )
+            return "completed"
+
+        return TrialRunner().run_sync(
+            case=make_refund_case(fault_mode=None),
+            world_factory=RefundWorld,
+            agent=CallableAgentAdapter("split-refund", submit),
+            contracts=REFUND_CONTRACTS,
+        )
+
+    # Different amounts do not trip the separate business uniqueness contract.
+    assert execute((2_000, 3_000)).signature == ("refund_cardinality",)
+    assert execute(()).signature == ("refund_missing",)
