@@ -176,6 +176,9 @@ class TrialRunner:
         """Run a case and return a result even when an ordinary lifecycle stage fails."""
 
         started = self._clock()
+        # Frozen model fields can still contain mutable JSON objects and arrays.
+        # Keep the evidence separate from the caller and both execution adapters.
+        case = case.model_copy(deep=True)
         failures: list[LifecycleFailure] = []
         violations: list[ContractViolation] = []
         root_claimed = False
@@ -208,7 +211,7 @@ class TrialRunner:
             return failure
 
         try:
-            world = await _resolve(world_factory(case))
+            world = await _resolve(world_factory(case.model_copy(deep=True)))
             if world is None:
                 raise TypeError("world factory returned None")
         except (Exception, asyncio.CancelledError) as exc:
@@ -222,7 +225,7 @@ class TrialRunner:
 
             if initial_state is not None:
                 try:
-                    resolved_run = await _resolve(agent.run(case, world))
+                    resolved_run = await _resolve(agent.run(case.model_copy(deep=True), world))
                     if not isinstance(resolved_run, AgentRun):
                         raise TypeError(
                             "agent adapter must return AgentRun; "

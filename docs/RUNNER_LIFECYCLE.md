@@ -19,6 +19,13 @@ failures. For example, an agent exception followed by a close exception reports
 the agent failure as primary and cleanup as secondary. Cleanup is attempted once
 whenever world creation returned a world.
 
+The runner captures a deep copy of the input case for contracts, the result
+and any failure bundle. The world factory and agent each receive a separate
+copy. Editing a nested goal, actor or world in an adapter cannot change the
+expected outcome or the caller's fixture. Contracts must treat their inputs
+as read-only. This isolation protects against accidental mutation in ordinary
+adapters. The test process still runs trusted Python code.
+
 Snapshots must be JSON objects with string keys and finite numbers. The runner
 validates and detaches each snapshot at capture time. Later writes and cleanup
 cannot change the recorded nested state. A missing return, invalid value or
