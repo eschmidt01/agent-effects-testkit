@@ -4,6 +4,10 @@ import asyncio
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from agent_effects._domain_template.scenario import is_valid
+from agent_effects._domain_template.world import DOMAIN, QueueWorld
+from agent_effects.adapters import CallableAgentAdapter
+from agent_effects.contract_helpers import exactly_one_effect
 from agent_effects.examples.refund import (
     AGENTS,
     REFUND_CONTRACTS,
@@ -66,6 +70,62 @@ def _result(
         lifecycle_failures=(lifecycle,) if lifecycle is not None else (),
         elapsed_ms=0,
     )
+
+
+def test_shrinking_a_duplicate_cannot_leave_a_missing_job() -> None:
+    case = TestCase(
+        id="bad-join",
+        subject=DOMAIN,
+        goal={"request_id": "pending"},
+        world={
+            "requests": [
+                {"id": "a", "payload": "A", "queued": True},
+                {"id": "b", "payload": "B", "queued": True},
+                {"id": "pending", "payload": "C", "queued": False},
+                {"id": "noise", "payload": "D", "queued": False},
+            ],
+        },
+    )
+
+    async def wrong_join(trial: TestCase, world: QueueWorld) -> str:
+        # A bad join emits one job per existing row. Removing both rows
+        # produces the opposite failure while keeping the request valid.
+        target = str(trial.goal["request_id"])
+        jobs = (await world.snapshot())["jobs"]
+        assert isinstance(jobs, list)
+        for job in jobs:
+            assert isinstance(job, dict)
+            await world.enqueue(target, world.payload(target), f"new:{job['key']}")
+        return "queued"
+
+    async def evaluate(candidate: TestCase) -> TrialResult:
+        return await TrialRunner().run(
+            case=candidate,
+            world_factory=QueueWorld,
+            agent=CallableAgentAdapter("wrong-join", wrong_join),
+            contracts=(
+                exactly_one_effect("jobs", predicate=lambda row: row["request_id"] == "pending"),
+            ),
+        )
+
+    async def scenario() -> None:
+        original = await evaluate(case)
+        assert original.signature == ("effect_cardinality_exactly_one",)
+        assert original.contracts.violations[0].details["actual"] == 2
+        report = await HierarchicalShrinker().shrink(
+            case=case,
+            target_signature=extract_failure_signature(original),
+            evaluate=evaluate,
+            reducers=(ListDDMinReducer(("requests",)),),
+            is_valid=is_valid,
+        )
+        assert is_valid(report.minimized)
+        assert report.accepted_reductions
+        replay = await evaluate(report.minimized)
+        assert replay.signature == original.signature
+        assert replay.contracts.violations[0].details["actual"] == 2
+
+    asyncio.run(scenario())
 
 
 def test_ddmin_succeeds_where_one_by_one_greedy_cannot() -> None:

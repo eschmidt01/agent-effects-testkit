@@ -23,3 +23,17 @@ instead crashes during world creation.
 Advanced domains may pass a deterministic `signature_extractor` to
 `HierarchicalShrinker.shrink`. Custom extractors should use stable domain codes
 and must apply the same exclusions.
+
+## Updating regressions
+
+In the next alpha, `exactly_one_effect` emits `effect_missing` for zero
+matches. Excess matches retain `effect_cardinality_exactly_one`. The built-in
+refund outcome check can also report `refund_status` for an unconfirmed
+receipt. [ADR 0006](adr/0006-contract-diagnostics.md) explains why.
+
+An older bundle still verifies using its recorded violations. When a replay
+reports a different signature, inspect the original and reduced states before
+updating the expected code. For a previous cardinality failure, check the
+number of matching rows in both runs. If the reduced input lost the duplicate,
+rerun reduction from the original case. Retain the reviewed new bundle
+separately. Leave the old manifest intact.

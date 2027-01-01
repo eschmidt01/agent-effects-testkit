@@ -129,6 +129,12 @@ a local synthetic graph. Bundles cannot supply a graph, saver or import path.
 
 ### Oracle failure and false confidence
 
+The runner isolates the original case from the inputs it gives to the world
+factory and agent. This guards against in-place edits that change what an
+outcome check expects. Trusted contracts must still treat the evaluation
+context as read-only. Copies provide no protection against hostile Python
+code in the same process.
+
 A broken contract can miss a dangerous outcome. The current engine converts
 contract exceptions to failures but cannot prove completeness.
 
