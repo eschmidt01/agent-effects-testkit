@@ -78,6 +78,11 @@ changes with explicit migration notes.
 
 ### Security
 
+- Updated the locked versions of `filelock`, `virtualenv`, `docutils` and
+  `urllib3` used by the development, documentation and LangGraph extras.
+  The core dependency set is unchanged. See [dependency updates](SECURITY.md#dependency-updates)
+  for installations that use a separate lockfile.
+
 - Report generation accepts only a fully verified bundle, escapes untrusted
   strings, uses no remote assets or scripts, and emits a restrictive CSP
 - Reports warn that bundle content may be sensitive and redaction remains

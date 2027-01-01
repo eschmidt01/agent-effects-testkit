@@ -18,6 +18,30 @@ Include:
 - impact and attack prerequisites;
 - suggested mitigation if known.
 
+## Dependency updates
+
+CI uses the versions in `uv.lock`. Dependabot checks the uv project and
+GitHub Actions weekly. When investigating an alert, trace the package to
+the core install or an optional extra, then update only the affected
+dependency and any prerequisites. For example, to review an update to
+`urllib3`, run these commands from a checkout.
+
+```bash
+uv tree --locked --invert --package urllib3
+uv lock --upgrade-package urllib3
+git diff -- uv.lock
+uv audit --locked
+```
+
+The audit queries an external advisory service using package names and
+versions. It is a maintainer check and runs separately from the offline
+test suite. Run the [local checks](docs/TESTING_STRATEGY.md#local-commands)
+for the affected extras and confirm the alerts close after merging.
+
+If you install a wheel or use pip, your environment resolves dependencies
+independently of this repository's lockfile. Refresh your own lockfile or
+environment and check the installed versions when applying security fixes.
+
 ## Security boundaries
 
 The core testkit does **not** sandbox an agent. A world or agent adapter runs with
