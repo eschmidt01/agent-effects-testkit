@@ -31,7 +31,9 @@ def one_refund(context):
         code, message = "refund_amount", "The amount differs from the approved amount."
     else:
         return []
-    return [ContractViolation(code=code, message=message, contract="refund outcome", path="$.refunds")]
+    return [
+        ContractViolation(code=code, message=message, contract="refund outcome", path="$.refunds")
+    ]
 ```
 
 The built-in reconciliation example retries only when the ledger has no
