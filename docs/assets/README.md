@@ -1,28 +1,40 @@
-# Visual asset provenance
+# Visual assets
 
-All assets are local, synthetic, and free of remote fonts, scripts, analytics,
-tracking pixels, stock imagery, and model-generated art.
+The logo and examples are local. The screenshots use synthetic data, system
+fonts and the same HTML readers can open in the documentation.
 
-| Asset | Source and maintenance |
+| Asset | Source |
 | --- | --- |
-| `hero-lost-ack-light.svg` | Manually maintained incident-style transaction trace using flat system colors and no generated artwork. |
-| `hero-lost-ack-dark.svg` | Manually maintained dark-mode counterpart with identical content and accessible description. |
-| `agent-effects-demo.gif` | Generated from `source/agent-effects-demo.tape`; the recording uses the packaged CLI and synthetic refund example. |
-| `failure-report.png` | Browser capture of the deterministic synthetic report in `docs/reports/refund-lost-ack.html`. |
-| `social-preview.png` | Generated from the manually maintained `source/social-preview.svg` at 1280×640. |
+| [Logo](mark.svg) | Original vector mark for Agent Effects. The docs also use it as the favicon. |
+| `replay-*.png` | [Policy comparison](../index.md#replay) at desktop and mobile widths in light and dark mode. |
+| [Social preview](social-preview.png) | The same comparison and headline at 1280 × 640, with the navigation hidden. |
+| [Report preview](failure-report.png) | Summary of the [synthetic refund report](../reports/refund-lost-ack.html). |
+| [Terminal recording](agent-effects-demo.gif) | CLI session recorded with `source/agent-effects-demo.tape`. |
 
-Regenerate the report before capturing screenshots:
+## Refresh the screenshots
+
+Run these commands from the repository root with Google Chrome installed.
+The capture script uses Playwright in a separate environment. It opens the
+local build with network access disabled.
 
 ```bash
-python scripts/generate_failure_report.py
+uv run --locked --extra dev --extra docs python scripts/generate_failure_report.py
+uv run --locked --extra docs make check-docs
+uv run --no-project --with playwright python scripts/capture_docs.py site
+```
+
+Compare the rendered README in both themes before committing. Fonts and
+rasterization can vary by platform.
+
+## Refresh the recording
+
+Use a clean checkout with the current `agent-effects` command on your path
+and no existing `.agent-effects/` directory. This keeps the bundle wildcard
+unambiguous.
+
+```bash
 vhs docs/assets/source/agent-effects-demo.tape
 ```
 
-The GIF source assumes an environment where `agent-effects` resolves to the
-current built/installed package and `.agent-effects/` does not already exist.
-Generate it from a clean checkout or move prior local artifacts aside first;
-this keeps the bundle wildcard unambiguous without deleting user data. Before
-committing a new recording, inspect its first, middle, and final frames and
-confirm that no absolute path, username, failed command, or unfinished command
-is visible. The report screenshot is intentionally a raster capture; the report
-HTML and hero SVGs remain the accessible source artifacts.
+Check the first, middle and final frames for absolute paths, usernames,
+unexpected failures or unfinished commands.

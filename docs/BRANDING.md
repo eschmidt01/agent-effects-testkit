@@ -1,32 +1,29 @@
-# Branding and naming
+# Project name and logo
 
-“Agent Effects” is the public product name and “Agent Effects Testkit” remains
-the formal repository and Python distribution name for
-[`eschmidt01/agent-effects-testkit`](https://github.com/eschmidt01/agent-effects-testkit).
-The exact GitHub repository and PyPI distribution names were available when
-checked on 2026-08-19, and an exact-name public search found no obvious
-established software project. This is an availability check, not a trademark
-opinion or legal clearance.
+Use **Agent Effects** in product copy. Use **Agent Effects Testkit** when
+referring to the project by its full name.
 
-Naming hygiene for future releases:
+| Context | Name |
+| --- | --- |
+| Python distribution | `agent-effects-testkit` |
+| Python import | `agent_effects` |
+| CLI | `agent-effects` |
+| Repository | [eschmidt01/agent-effects-testkit](https://github.com/eschmidt01/agent-effects-testkit) |
 
-1. recheck PyPI, GitHub, npm, major search engines, and relevant trademark
-   databases;
-2. avoid names that imply affiliation with an existing framework or vendor;
-3. reserve package, repository, documentation, and social identifiers together;
-4. keep package metadata and `CITATION.cff` synchronized with the repository;
-5. document the final command and import-name migration if they change.
+## Logo
 
-The technical identity should survive a rename:
+![Agent Effects](assets/mark.svg){ width="60" }
 
-> Agent Effects
-> Test the world your AI agent leaves behind.
+Use the [original SVG](assets/mark.svg) on light and dark backgrounds.
+Keep the proportions intact. When the mark appears next to the project
+name, use an empty alt attribute to avoid repeating the name.
 
-The concrete supporting line is:
+The [social preview](assets/social-preview.png) shows a single refund
+request and the two receipts created by an unsafe retry. The
+[asset guide](assets/README.md) explains how to refresh it.
 
-> Your agent said “refund complete.” Agent Effects found two refunds.
+## Short description
 
-Long-form technical description:
-
-> Property-based transaction testing for side-effecting AI agents: commit-aware
-> faults, deterministic outcome contracts, and reduced counterexamples.
+Agent Effects is a Python testkit for agents that write to external systems.
+It injects timeouts on either side of a commit, checks the resulting state
+and reduces failures to cases you can replay.

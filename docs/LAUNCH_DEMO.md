@@ -46,3 +46,15 @@ agent-effects langgraph --fault timeout_before
 This time every policy passes. The timeout prevented the first write.
 Finish with the [SQLite outbox example](https://github.com/eschmidt01/agent-effects-testkit/blob/main/examples/langgraph/test_outbox.py)
 to show where a team can put its own tool and database assertion.
+
+## Run the same failure without LangGraph
+
+[Watch the terminal recording](assets/agent-effects-demo.gif) or try the
+core example locally. The first command exits 1 and writes a report.
+Both alternative policies should exit 0.
+
+```bash
+agent-effects demo --agent naive --report
+agent-effects demo --agent idempotent
+agent-effects demo --agent reconcile
+```

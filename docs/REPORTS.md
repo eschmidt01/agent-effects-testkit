@@ -4,7 +4,11 @@ A report turns an integrity-checked failure bundle into one self-contained HTML
 file. It is designed for local debugging and CI artifact upload, works directly
 from `file://`, and requires no server or JavaScript.
 
-![Static Agent Effects report showing one expected refund, two observed refunds, the commit-aware event timeline, deterministic violations, state diff, and reduction guarantee.](assets/failure-report.png)
+[Open the refund report](reports/refund-lost-ack.html) or
+[follow a LangGraph resume](reports/langgraph-replay.html#timeline).
+Both examples use synthetic data.
+
+[![Report summary showing one expected refund and two recorded refunds.](assets/failure-report.png)](reports/refund-lost-ack.html)
 
 ## Generate a report
 
