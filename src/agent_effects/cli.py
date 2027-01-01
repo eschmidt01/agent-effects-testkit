@@ -485,7 +485,10 @@ def langgraph_demo(
                 error = row.error
                 typer.echo(f"{row.agent}  {error['stage']}  {error['type']}  {error['message']}")
             elif not row.passed:
-                if row.refunds is not None and "refund_cardinality" in row.signature:
+                if row.refunds is not None and {
+                    "refund_cardinality",
+                    "refund_missing",
+                }.intersection(row.signature):
                     typer.echo(f"{row.agent}  Expected 1 refund, observed {row.refunds}.")
                 typer.echo(", ".join(row.signature))
             if row.reduced_payments is not None:

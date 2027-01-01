@@ -38,8 +38,7 @@ jobs:
         run: |
           uv run python scripts/generate_failure_report.py
           git diff --exit-code -- docs/reports/
-      - run: uv run mkdocs build --strict --site-dir site
-      - run: uv run python scripts/check_docs_site.py site
+      - run: uv run --no-sync make check-docs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

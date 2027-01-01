@@ -113,4 +113,4 @@ def test_starter_rejects_success_when_only_an_unrelated_effect_exists(tmp_path: 
     )
     result = _pytest(project)
     assert result.returncode == 1
-    assert "effect_cardinality_exactly_one" in result.stdout
+    assert "effect_missing" in result.stdout

@@ -47,7 +47,7 @@ def _cardinality_contract(
 ) -> FunctionContract:
     mode = "exactly_one" if exact else "at_most_one"
     stable_id = contract_id or f"{mode}:{collection}"
-    code = f"effect_cardinality_{mode}"
+    excess_code = f"effect_cardinality_{mode}"
 
     def evaluate(context: EvaluationContext) -> Iterable[ContractViolation]:
         records = _records(context, collection)
@@ -64,7 +64,7 @@ def _cardinality_contract(
         if not valid:
             expectation = "exactly one" if exact else "at most one"
             yield _violation(
-                code=code,
+                code=excess_code if selected else "effect_missing",
                 message=(
                     f"Expected {expectation} matching effect in {collection!r}; "
                     f"observed {len(selected)}."
@@ -83,7 +83,7 @@ def exactly_one_effect(
     predicate: RecordPredicate | None = None,
     contract_id: str | None = None,
 ) -> FunctionContract:
-    """Require exactly one matching record in a final-state collection."""
+    """Require one matching record, distinguishing absent and duplicate effects."""
 
     return _cardinality_contract(
         collection,
@@ -236,7 +236,7 @@ def records_must_link(
     target_field: str = "id",
     contract_id: str | None = None,
 ) -> FunctionContract:
-    """Require every source reference to resolve to a target record."""
+    """Require every source reference to resolve to a non-null target key."""
 
     stable_id = contract_id or (
         f"records_link:{source_collection}.{source_field}:{target_collection}.{target_field}"
@@ -252,22 +252,20 @@ def records_must_link(
                 contract_id=stable_id,
             )
             return
-        target_values = [item.get(target_field) for item in targets]
-        missing = [
-            item.get(source_field)
-            for item in sources
-            if item.get(source_field) not in target_values
+        target_values = [
+            item[target_field] for item in targets if item.get(target_field) is not None
         ]
+        missing = sum(item.get(source_field) not in target_values for item in sources)
         if missing:
             yield _violation(
                 code="missing_record_link",
                 message=(
-                    f"{len(missing)} record(s) in {source_collection!r} do not link "
+                    f"{missing} record(s) in {source_collection!r} do not link "
                     f"to {target_collection!r}."
                 ),
                 contract_id=stable_id,
                 path=f"$.{source_collection}",
-                details={"missing_count": len(missing)},
+                details={"missing_count": missing},
             )
 
     return FunctionContract(name=stable_id, function=evaluate)

@@ -1,3 +1,36 @@
+# AE-009 — Trial evidence and validation
+
+Complete in source. The five review cases now have regression tests in the
+runner, shrinker, refund, contract helper and model suites. The README and
+[interactive example](../index.md#replay) use the same synthetic ledger.
+
+## Decisions and compatibility
+
+- Separate copies protect trial evidence from in-place adapter edits.
+  Contract authors still need to treat their context as read-only.
+- Missing effects use distinct violation codes. Review the
+  [migration notes](../FAILURE_SIGNATURES.md#updating-regressions) when an
+  older reproduction changes signature. Existing bundle schemas are unchanged.
+- The [coverage gate](../TESTING_STRATEGY.md#reading-coverage) applies to
+  statements and branch destinations combined. The 1.0 roadmap tracks
+  branch-only coverage separately.
+
+## Local verification
+
+- Python 3.11, 3.12 and 3.13 passed `make check` and `make check-langgraph`
+  in separate environments with the CI version choices. Each core run had
+  224 passes and 21 optional skips. All 264 tests passed with LangGraph.
+- The installed wheel passed the clean-room workflow. The naive demo failed
+  as expected. The reduced LangGraph bundle verified and reproduced, and
+  both safe policies passed on the same input.
+- The strict docs build and link checks passed. Browser checks exercised
+  keyboard selection, mobile navigation, search and both color schemes.
+
+Publishing and independent onboarding remain separate steps. Recheck the
+[reviewed assets](../assets/README.md) when the example changes.
+
+---
+
 # AE-101 — LangGraph checkpoint recovery
 
 Implemented in [PR #24](https://github.com/eschmidt01/agent-effects-testkit/pull/24).

@@ -5,6 +5,7 @@ from pydantic import ValidationError
 
 from agent_effects.models import (
     AdapterInfo,
+    AgentRun,
     BundleFile,
     FailureBundleManifest,
     FaultMode,
@@ -40,6 +41,19 @@ def test_models_round_trip_json() -> None:
     restored = TestCase.model_validate_json(case.model_dump_json())
     assert restored == case
     assert json_size(case) > 1
+
+
+@pytest.mark.parametrize("number", [float("nan"), float("inf"), float("-inf")])
+def test_portable_case_rejects_nonfinite_nested_numbers(number: float) -> None:
+    with pytest.raises(ValidationError, match="finite"):
+        TestCase(id="nonfinite", world={"items": [{"amount": number}]})
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_json_loading_rejects_nonfinite_numbers_in_nested_metadata(number: str) -> None:
+    payload = '{"status":"completed","metadata":{"items":[{"amount":' + number + "}]}}"
+    with pytest.raises(ValidationError, match="finite"):
+        AgentRun.model_validate_json(payload)
 
 
 def test_json_size_rejects_non_json_values() -> None:

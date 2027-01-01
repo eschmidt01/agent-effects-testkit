@@ -100,20 +100,41 @@ mutants include:
 
 ## Local commands
 
+Run the same Make targets as CI from the repository root. Both test targets
+check lint, formatting, strict typing, tests, coverage and compilation.
+
 ```bash
 uv sync --locked --extra dev
-uv run --no-sync coverage run -m pytest
-uv run --no-sync coverage report --omit='*/agent_effects/integrations/*'
-uv run --no-sync ruff check .
-uv run --no-sync ruff format --check .
-uv run --no-sync mypy --strict src tests
-uv run --no-sync python -m compileall -q src tests examples
+uv run --no-sync make check
 
 # Include the optional framework and the SQLite graph example.
 uv sync --locked --extra dev --extra langgraph
-uv run --no-sync pytest --cov=agent_effects --cov-report=term-missing
-uv run --no-sync mypy --strict src tests examples/langgraph
+uv run --no-sync make check-langgraph
+
+# Build the documentation and check the rendered demo and links.
+uv sync --locked --extra dev --extra docs
+uv run --no-sync make check-docs
 ```
+
+With an active development environment, `scripts/check.sh` selects the core
+or LangGraph checks and also checks the site if MkDocs is installed.
+
+### Reading coverage
+
+The minimum is **90% combined coverage**. Coverage.py divides the number of
+executed statements and covered branch destinations by the total number of
+statements and branch destinations. Read `branch-rate` on the root element of
+`coverage.xml` for the separate branch-only rate. The [1.0 criteria](ROADMAP.md#10-criteria)
+include a future target for that rate.
+
+| Target | Coverage scope |
+| --- | --- |
+| `make coverage` | Core package excluding optional integration modules |
+| `make coverage-langgraph` | Full package including the integration modules |
+
+Both use the same reporting settings in `pyproject.toml` for terminal output
+and `coverage.xml`. Each run replaces the previous XML report. The integration
+target requires a working LangGraph checkpointer.
 
 ## CI matrix
 
@@ -123,9 +144,7 @@ distributions and installed-wheel workflows.
 
 The [LangGraph workflow](https://github.com/eschmidt01/agent-effects-testkit/blob/main/.github/workflows/langgraph.yml)
 checks the optional dependency, runs the full suite including the examples,
-and checks types against the installed framework. Both workflows enforce
-90% coverage with branch tracking. The framework job includes the integration
-modules in its coverage calculation.
+and checks types against the installed framework.
 
 | Python | LangGraph | Purpose |
 | --- | --- | --- |
@@ -141,7 +160,7 @@ safe policies from outside the checkout.
 
 - no skipped deterministic tests;
 - optional skips clearly identify missing extras;
-- core branch coverage at least 90% before stable release;
+- at least 90% combined coverage in both CI test suites;
 - no warnings from pytest, build, or package metadata;
 - naive demo fails for the expected signature;
 - robust demos pass;

@@ -1,32 +1,37 @@
 site_name: Agent Effects
 site_url: https://eschmidt01.github.io/agent-effects-testkit/
-site_description: Test the world your AI agent leaves behind
-repo_name: eschmidt01/agent-effects-testkit
+site_description: Test how Python agents recover when a write commits and its acknowledgement is lost.
+repo_name: GitHub
 repo_url: https://github.com/eschmidt01/agent-effects-testkit
 edit_uri: edit/main/docs/
 
 theme:
   name: material
   font: false
+  logo: assets/mark.svg
+  favicon: assets/mark.svg
+  icon:
+    repo: fontawesome/brands/github
   features:
     - content.code.copy
     - navigation.footer
     - navigation.sections
     - navigation.tabs
+    - navigation.tabs.sticky
     - navigation.top
     - search.highlight
     - search.suggest
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: black
+      primary: custom
       accent: blue
       toggle:
         icon: material/weather-night
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: black
+      primary: custom
       accent: blue
       toggle:
         icon: material/weather-sunny
@@ -43,7 +48,7 @@ nav:
   - Home: index.md
   - Get started:
       - LangGraph checkpoint replay: LANGGRAPH.md
-      - Five-minute quickstart: GETTING_STARTED.md
+      - Python quickstart: GETTING_STARTED.md
       - Wrap a callable: WRAPPING_CALLABLES.md
       - Model commit boundaries: COMMIT_BOUNDARIES.md
       - Write contracts: CONTRACTS.md
@@ -73,10 +78,10 @@ nav:
       - Community issues: COMMUNITY_ISSUES.md
       - Remote release procedure: REMOTE_RELEASE.md
       - Branding: BRANDING.md
-      - Agent handoff: agent/HANDOFF.md
       - ADRs:
           - Narrow product scope: adr/0001-narrow-side-effect-testing.md
           - Outcome contracts: adr/0002-outcome-contracts-not-exact-traces.md
           - Commit-aware faults: adr/0003-commit-aware-faults.md
           - Valid shrinking: adr/0004-validity-preserving-shrinking.md
           - LangGraph recovery boundary: adr/0005-future-langgraph-integration.md
+          - Contract diagnostics: adr/0006-contract-diagnostics.md

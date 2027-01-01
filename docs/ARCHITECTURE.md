@@ -42,9 +42,11 @@
 
 ### Portable model layer
 
-`models.py` contains immutable Pydantic models. Portable values use Pydantic's
-named recursive JSON type, which prevents arbitrary objects from leaking into
-artifacts. Every externally stored top-level model carries an explicit version.
+`models.py` uses frozen Pydantic models with finite JSON numbers. Freezing
+prevents field reassignment. Nested dictionaries and lists remain mutable.
+The [runner](RUNNER_LIFECYCLE.md) gives the factory and agent separate deep
+copies of the case and keeps the original evidence for outcome checks.
+Every externally stored top-level model carries an explicit version.
 
 Core schemas:
 
@@ -78,7 +80,7 @@ starts. `agent_effects.pytest_plugin` remains the explicit import location for
 
 - `World`: `snapshot()`, `close()`, and an `EventRecorder`;
 - `AgentAdapter`: execute one case against one world;
-- `Contract`: evaluate one immutable context;
+- `Contract`: evaluate one context, treating nested data as read-only;
 - `CaseReducer`: propose simplified cases;
 - `WorldFactory`, `FailurePredicate`, and `CaseValidator` callables.
 

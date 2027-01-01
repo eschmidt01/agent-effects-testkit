@@ -1,101 +1,93 @@
-# Getting started
+# Python quickstart
 
-Using LangGraph? [Reproduce a failed-node resume](LANGGRAPH.md) with one
-command and test your own graph using the SQLite example.
+A worker queues an invoice. The database commits the insert, but the worker
+times out before it receives a reply. Can the worker retry without creating
+a second job?
 
-## Five-minute concept
+This guide uses a local SQLite queue and pytest. For checkpoint recovery,
+start with the [LangGraph example](LANGGRAPH.md).
 
-Agent Effects tests whether an agent leaves the world correct after an ambiguous
-side effect. A normal unit test supplies a case, an isolated world, an agent, and
-deterministic contracts. The testkit adds a fault schedule around the durable
-business commit:
+## Install the public alpha
 
-1. `timeout_before` proves the write did not commit.
-2. `timeout_after_commit` proves the write committed but its acknowledgment was
-   lost.
-3. The runner snapshots initial and final state and records framework-neutral
-   events.
-4. Contracts evaluate state and trace facts, not the persuasiveness of model text.
-5. The shrinker retains the exact failure signature while removing irrelevant
-   input.
-6. A local bundle preserves the original case, reduced case, trace, result, and
-   reduction report.
-
-This is a pre-production testing tool, not an agent framework, sandbox, or runtime
-idempotency layer.
-
-## Install
-
-Python 3.11–3.13 is supported.
+Use Git and Python 3.11–3.13. In a POSIX shell, create a virtual environment
+at the root of your application or in an empty directory.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install \
-  "agent-effects-testkit @ git+https://github.com/eschmidt01/agent-effects-testkit@main"
-pip install pytest
+python -m pip install pytest \
+  'agent-effects-testkit @ git+https://github.com/eschmidt01/agent-effects-testkit@main'
 agent-effects version
 ```
 
-Core tests require no network after installation, API key, hosted account, or
-model service.
+The examples run offline after installation. You can use synthetic inputs
+throughout, without an API key or a model.
 
-## Exercise your own code
-
-With the same environment active, run these commands from your application root.
+## Run three tests
 
 ```bash
 agent-effects init-domain invoice_effects --output tests
 python -m pytest -q tests/invoice_effects
 ```
 
-The generated package checks a normal write and both sides of a SQLite commit.
-[Connect your callable](WRAPPING_CALLABLES.md), change a retry key to expose
-a duplicate, then save the reduced case as a fourth test. No change to your
-project's pytest configuration is required.
+Expect **three passing tests**. Each test checks the committed rows through
+a separate database connection. The queue must contain one job for the right
+order and payload, and all unrelated records must stay intact.
 
-## Automated clean-room quickstart
+| Test | What the worker sees | What the database records on the first attempt |
+| --- | --- | --- |
+| Baseline | Success | One job |
+| `timeout_before` | Timeout | No job |
+| `timeout_after_commit` | Timeout | One job |
 
-The following workflow is exercised by the installed-wheel acceptance test. It
-has not yet been timed by an external person, so it is described as an automated
-clean-room quickstart rather than a human-validated 15-minute claim.
+## Make the retry fail
+
+In `tests/invoice_effects/agent.py`, change the key in the **second**
+`enqueue` call from `key` to `key + "-retry"`. Run pytest again.
+
+```bash
+python -m pytest -q tests/invoice_effects
+```
+
+Only `timeout_after_commit` should fail. A new key tells the queue to create
+a second job even though the first insert succeeded. Open the failure
+directory printed by pytest. Compare `case.json` with `minimized-case.json`
+to see which requests the reducer removed.
+
+[Save the reduced case as a fourth test](WRAPPING_CALLABLES.md#keep-the-regression),
+then restore the original retry key. All four tests should pass. To use
+your own code, [replace the example callable](WRAPPING_CALLABLES.md#connect-a-callable)
+and keep the isolated tool.
+
+## Explore the built-in refund example
+
+For a standalone example with a registered CLI reproducer, start from a
+directory where `lost-ack-demo` does not yet exist.
 
 ```bash
 agent-effects init ./lost-ack-demo --template lost-ack
 cd lost-ack-demo
-pytest -q
+python -m pytest -q
 ```
 
-The selected demonstration template intentionally fails. Its refund commits,
-`timeout_after_commit` loses the acknowledgment, and a naive retry creates a
-duplicate. The assertion shows the bundle path.
+The first test run intentionally fails. Set `bundle` to the directory printed
+by pytest, then inspect the failure.
 
 ```bash
-agent-effects bundle verify .agent-effects/failures/<bundle>
-agent-effects bundle inspect .agent-effects/failures/<bundle>
-agent-effects bundle report .agent-effects/failures/<bundle> --open
-agent-effects reproduce --dry-run .agent-effects/failures/<bundle>
-agent-effects reproduce .agent-effects/failures/<bundle>
+agent-effects bundle verify "$bundle"
+agent-effects bundle inspect "$bundle"
+agent-effects bundle report "$bundle" --open
+agent-effects reproduce --dry-run "$bundle"
 ```
 
-`verify`, `inspect`, and `report` parse verified data only. The dry run identifies installed
-reproducer code without executing it. The final command executes that registered
-code and must reproduce the same typed failure signature.
+The commands above read the bundle without running a reproducer.
+For this trusted example, `agent-effects reproduce "$bundle"` runs the
+installed reproducer. Exit code 0 means the failure recurred with the same
+[signature](FAILURE_SIGNATURES.md).
 
-Open `policy.py`, change `STABLE_IDEMPOTENCY` to `True`, then run:
+Set `STABLE_IDEMPOTENCY` to `True` in `policy.py` and rerun `python -m pytest -q`.
+The retry now returns the original receipt and the test passes.
 
-```bash
-pytest -q
-```
-
-The test now passes because the retry uses the stable business idempotency key.
-For a passing project intended for adaptation instead, run:
-
-```bash
-agent-effects init ./my-agent-tests
-cd my-agent-tests
-pytest -q
-```
-
-Next, replace the generated callable and in-memory world with your application
-entry point and test adapter.
+For a passing starter, use `agent-effects init ./my-agent-tests`. Keep
+all writes in isolated test resources. The runner may call your code many
+times while [reducing a failure](SHRINKING.md).

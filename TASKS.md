@@ -94,7 +94,7 @@ reproduce a deterministic side-effect failure without reading internals.
 
 - [x] Ruff check and format pass.
 - [x] Strict mypy passes without `type: ignore` in public core modules.
-- [x] Branch coverage is at least 90% for core modules.
+- [x] Core CI enforces at least 90% combined statement and branch coverage.
 - [x] Python 3.11, 3.12, and 3.13 pass in CI.
 - [x] `uv build` produces installable sdist and wheel artifacts.
 
@@ -118,6 +118,17 @@ without claiming remote-CI or release success.
 - [x] The exact candidate commit passes an observable GitHub Actions run.
 - [x] The passing commit is tagged `v0.1.0a1` and published as an authorized
   GitHub prerelease.
+
+### AE-009: Protect trial evidence and make validation reproducible
+
+- [x] Keep adapter input separate from the case used by the contracts.
+- [x] Distinguish missing and duplicate effects during reduction.
+- [x] Require a confirmed refund for the expected amount.
+- [x] Reject absent or null record links and nonfinite portable numbers.
+- [x] Cover all five review cases with repository regression tests.
+- [x] Use shared Make targets for the CI suites and document the coverage metric.
+- [x] Refresh the README and docs, check both themes and verify the example
+  ledger against the saved failure.
 
 ## P1 — real framework adoption
 

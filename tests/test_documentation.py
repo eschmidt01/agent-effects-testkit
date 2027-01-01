@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import struct
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -43,9 +44,9 @@ def test_documentation_links_and_images_resolve_inside_repository() -> None:
 def test_visual_sources_are_environment_neutral_and_finish_cleanly() -> None:
     assets = ROOT / "docs" / "assets"
     sources = (
-        assets / "hero-lost-ack-light.svg",
-        assets / "hero-lost-ack-dark.svg",
-        assets / "source" / "social-preview.svg",
+        assets / "mark.svg",
+        ROOT / "docs" / "index.md",
+        ROOT / "scripts" / "capture_docs.py",
         assets / "source" / "agent-effects-demo.tape",
     )
     rendered = "\n".join(path.read_text(encoding="utf-8") for path in sources)
@@ -63,3 +64,23 @@ def test_docs_styles_use_only_local_system_fonts() -> None:
     assert "@import" not in stylesheet
     assert "url(" not in stylesheet
     assert "-apple-system" in stylesheet
+
+
+def test_readme_has_matching_light_and_dark_demo_captures() -> None:
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assets = ROOT / "docs" / "assets"
+
+    def dimensions(name: str) -> tuple[int, int]:
+        with (assets / name).open("rb") as stream:
+            header = stream.read(24)
+        assert header[:8] == b"\x89PNG\r\n\x1a\n"
+        width, height = struct.unpack(">II", header[16:24])
+        return width, height
+
+    for prefix in ("replay", "replay-mobile"):
+        light, dark = f"{prefix}-light.png", f"{prefix}-dark.png"
+        assert light in readme and dark in readme
+        width, height = dimensions(light)
+        assert dimensions(dark) == (width, height)
+        assert (width < height) == (prefix == "replay-mobile")
+    assert dimensions("social-preview.png") == (1280, 640)

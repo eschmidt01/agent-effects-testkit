@@ -70,11 +70,10 @@ Any change must preserve these unless an ADR explicitly supersedes them:
 
 ```bash
 # Preferred
-uv sync --extra dev
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
-uv run mypy
+uv sync --locked --extra dev
+uv run --no-sync make check
+uv sync --locked --extra dev --extra langgraph --extra docs
+uv run --no-sync make check-langgraph check-docs
 uv build
 
 # Offline/minimal environment

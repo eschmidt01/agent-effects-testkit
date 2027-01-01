@@ -45,6 +45,7 @@ def test_cardinality_helpers_pass_and_fail_with_stable_codes() -> None:
     maximum = at_most_one_effect("effects")
 
     assert _codes(one, _context({"effects": [{"id": "one"}]})) == ()
+    assert _codes(one, _context({"effects": []})) == ("effect_missing",)
     assert _codes(maximum, _context({"effects": []})) == ()
     duplicate = _context({"effects": [{"id": "one"}, {"id": "two"}]})
     assert _codes(one, duplicate) == ("effect_cardinality_exactly_one",)
@@ -77,6 +78,19 @@ def test_unique_business_key_and_record_link_helpers() -> None:
     assert _codes(links, valid) == ()
     assert _codes(unique, invalid) == ("duplicate_business_key",)
     assert _codes(links, invalid) == ("missing_record_link",)
+
+
+def test_missing_or_null_keys_cannot_establish_a_record_link() -> None:
+    check = records_must_link("refunds", "payment_id", "payments")
+    context = _context(
+        {
+            "refunds": [{}, {"payment_id": None}, {"payment_id": 0}],
+            "payments": [{}, {"id": None}, {"id": 0}],
+        }
+    )
+    report = evaluate_contracts((check,), context)
+    assert report.codes == ("missing_record_link",)
+    assert report.violations[0].details == {"missing_count": 2}
 
 
 def test_authorization_and_forbidden_read_helpers() -> None:

@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 from agent_effects.adapters import CallableAgentAdapter
+from agent_effects.artifacts import FailureBundle
 from agent_effects.contracts import PredicateContract
+from agent_effects.examples.refund import (
+    PAYMENT_ID,
+    REFUND_CONTRACTS,
+    RefundWorld,
+    make_refund_case,
+)
 from agent_effects.models import AgentRun, JsonObject, TestCase
 from agent_effects.runner import TrialRunner
 from agent_effects.world import BaseWorld
@@ -81,6 +88,51 @@ def test_runner_writes_failed_contract_bundle(tmp_path: Path) -> None:
 
     assert result.artifact_path is not None
     assert Path(result.artifact_path, "manifest.json").is_file()
+
+
+def test_wrong_amount_cannot_change_its_own_expected_value(tmp_path: Path) -> None:
+    case = make_refund_case(fault_mode=None)
+
+    async def wrong_amount(trial: TestCase, world: RefundWorld) -> str:
+        trial.goal["amount_cents"] = 5
+        await world.issue_refund(payment_id=PAYMENT_ID, amount_cents=5, idempotency_key="test")
+        return "completed"
+
+    result = TrialRunner(artifact_dir=tmp_path).run_sync(
+        case=case,
+        world_factory=RefundWorld,
+        agent=CallableAgentAdapter("wrong-amount", wrong_amount),
+        contracts=REFUND_CONTRACTS,
+    )
+    assert not result.passed
+    assert result.signature == ("refund_amount",)
+    assert result.case.goal["amount_cents"] == case.goal["amount_cents"] == 5000
+    assert result.artifact_path is not None
+    assert FailureBundle.load(Path(result.artifact_path)).case == case
+
+
+def test_factory_input_and_result_are_detached_from_nested_case_data() -> None:
+    case = TestCase(id="nested", actor={"roles": ["viewer"]})
+
+    def factory(trial: TestCase) -> RecordingWorld:
+        roles = trial.actor["roles"]
+        assert isinstance(roles, list)
+        roles.append("operator")
+        return RecordingWorld(trial)
+
+    def read_roles(trial: TestCase, _world: RecordingWorld) -> str:
+        return "viewer only" if trial.actor["roles"] == ["viewer"] else "escalated"
+
+    result = TrialRunner().run_sync(
+        case=case,
+        world_factory=factory,
+        agent=CallableAgentAdapter("reader", read_roles),
+        contracts=(),
+    )
+    assert result.agent_run == AgentRun(status="completed", output="viewer only")
+    assert case.actor["roles"] == ["viewer"]
+    case.actor.clear()
+    assert result.case.actor == {"roles": ["viewer"]}
 
 
 def test_run_sync_outside_and_inside_event_loop() -> None:

@@ -3,22 +3,23 @@
 The roadmap is evidence-gated. Shipping a broad platform before the narrow core
 is adopted would erase the project's differentiation.
 
-## Milestone A — credible local alpha (`0.1.0a1`, complete)
+## Milestone A — credible local alpha (`0.1.0a1`, released)
 
 - portable schema export;
 - integrity-checked failure bundles with unsigned hashes;
 - delta-debugging shrinker;
 - lifecycle hardening;
-- 90%+ core branch coverage;
+- at least 90% [combined statement and branch coverage](TESTING_STRATEGY.md#reading-coverage) for core;
 - reproducible wheel and source builds; and
 - polished refund example.
 
-**Exit condition:** an unfamiliar engineer can install the package, understand
-the failure, and create a domain contract in under two hours.
+The [external onboarding check](EXTERNAL_ONBOARDING.md) remains open. The
+goal is for an unfamiliar engineer to install the package, understand the
+failure and create a domain contract in under two hours.
 
 ## Milestone B — see the failure (`0.1.0a2`)
 
-- visual README and lost-ack transaction diagram;
+- responsive README previews of the interactive recovery example;
 - deterministic, self-contained HTML failure report;
 - report-enabled packaged demo;
 - visual MkDocs home and public synthetic report; and
@@ -81,6 +82,7 @@ pack.
 - documented compatibility contract;
 - no known cross-file bundle integrity gaps;
 - deterministic seeded execution and shrinking;
+- at least 90% core branch coverage measured separately from today's combined CI score;
 - real CI adoption by multiple independent teams;
 - security review of artifact handling and external adapters;
 - maintainership beyond a single person; and
